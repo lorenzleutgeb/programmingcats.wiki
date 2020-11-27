@@ -1,0 +1,117 @@
+- davidad's notes
+    - Brendan teaching today. Two lectures to go.
+        - Going to pick up themes of monoidal categories & monoidal functors, but our first topic will be a laundry list of different "kinds of functors"; you'll see these words over and over in Haskell libraries and in CT in general, so I thought it would be good to just expose you to these concepts in a way that would give you some sense of what they are.
+        - The second topic today is the Yoneda lemma, which is about objects in categories being determined by their relationships. Partly a good place to start to wrap up the course as a cultural experience, but it's also a powerful theorem at the core of CT and useful in programming, and Bartosz tomorrow will show how that is.
+    - # "Laundry List" of kinds of Functors
+        - ### Refresher on Functors
+            - ```class Functor f where
+  fmap :: (a -> b) -> f a -> f b```
+            - We think of this as not a completely general functor, but as a functor from $$\mathsf{Hask} \rightarrow \mathsf{Hask}$$
+        - ## Monoidal Functors
+            - ### Refresher on Monoidal Categories
+                - Archetypical example: $$(\mathsf{Set}, 1, \times)$$
+                - $$\mathsf{Hask}$$ is a monoidal category in a similar way: $$(\mathsf{Hask}, (), (,))$$
+            - ```class Functor f => Monoidal f where
+  unit : () -> f ()
+  (**) : f a -> f b -> f (a , b)```
+            - Note that the type of `(**)` is a currying of $$(f a \times f b) \rightarrow f (a \times b)$$
+            - A sort of question answerable by a Monoidal functor is: How to lift a function of 2 variables?
+                - ```lift2 : Monoidal f => (a -> b -> c) -> f a -> f b -> f c
+lift2 f a b = fmap (uncurry f) (a ** b)```
+            - This is not the way of getting `lift2` that's favored in Haskell, because Haskell really values curried forms over forms with any explicit pairs.
+        - ## Applicative Functors
+            - ```class Functor f => Applicative f where
+  pure : a -> f a
+  (<*>) : f (a -> b) -> f a -> f b```
+            - `pure` is sort of the equivalent of `unit`, up to some transformations, but I won't really go into that
+            - `(<*>)` is the equivalent of `(**)`
+            - Fun facts about Applicatives:
+                - An instance of `Applicative` is convertible to an instance of `Monoidal` and vice versa.
+                    - If you're more mathematically inclined, recall that the structure maps of a `Monoidal` functor have to be natural transforms satisfying coherence conditions, so `Applicative`s should also have coherence laws; they turn out to be lax closed functors.
+                - In monoidal closed categories, every monad is an applicative functor.
+                    - In Haskell, `Applicative` used to be a standalone typeclass, but now `Monad` is a subclass of `Applicative`, like `class Applicative f => Monad f`. This is useful because often when you're working with a Monad, you want to use the Applicative structure, often to solve problems of {{alias:((cnZkV0KF3)) this type}}
+        - ## Profunctors
+            - We've already seen the functor class ```class Bifunctor f where
+  bimap : (a -> b) -> (c -> d) -> (f a c) -> (f b d)```
+                - The categorical equivalent of having a binary operation
+                - A monoid requires having a binary operation; a monoidal category is a categorification of that
+            - There's another functor-like type of two arguments, that's really important in Haskell, and also more important in mathematics than a bifunctor, called a profunctor.
+            - Mathematical definition: A profunctor from $$\mathcal{C}$$ to $$\mathcal{D}$$ is a functor $$F : \mathcal{C}^\mathrm{op} \times \mathcal{D} \rightarrow \mathsf{Set}$$
+            - While bifunctors generalize binary functions, profunctors generalize binary relations
+                - Like the pet-ownership relation $$\mathrm{People} \times \mathrm{Dogs} \rightarrow \mathrm{bool}$$, but where instead of just returning a boolean (related in such a way, or not), we return a (possibly empty) set of relationships
+            - Haskell definition of profunctor: ```class Profunctor f where
+  dimap :: (a -> b) -> (c -> d) -> (f b c) -> (f a d)```
+                - This has a contravariance in the first argument: `a` and `b` are swapped from the definition of `Bifunctor`
+            - An archetypical example is the $$\mathrm{Hom}$$ profunctor of any category
+                - Given a category $$\mathcal{C}$$,
+                - there is a profunctor $$\mathcal{C}(-,-) : \mathcal{C}^\mathrm{op}\times\mathcal{C} \rightarrow \mathsf{Set}$$ mapping $$(a,b) \mapsto \mathcal{C}(a,b)$$, the set of all morphisms $$\{ f : a \rightarrow b \}$$
+                - What's its action on morphisms?
+                    - $$(f : a' \rightarrow a, g : b \rightarrow b') \mapsto \left( \left(a \xrightarrow{\phi} b \right) \mapsto a' \xrightarrow{f} a \xrightarrow{\phi} b \xrightarrow{g} b'\right)$$
+                    - We can often think of the action of profunctors on morphisms as simultaneous precomposition and postcomposition; in the case of a $$\mathrm{Hom}$$-profunctor, this is literally true
+                    - Precomposition is contravariant and postcomposition is covariant
+                - Question: in the Haskell type of `dimap`, the function from `a -> b` isn't necessarily invertible, so how can we turn it around?
+                    - We never actually inverted $$f$$ or $$g$$, we actually just required it to be in the turned-around way
+                - Question: can we see an example written out in more detail?
+                    - Consider $$\mathcal{C} = \boxed{1 \xrightarrow{f} 2}$$
+                    - Then $$\mathcal{C}(1,1) = \{\mathrm{id}_1\}$$, $$\mathcal{C}(1,2) = \{f\}$$, $$\mathcal{C}(2,1) = \{\}$$, $$\mathcal{C}(2,2) = \{\mathrm{id}_2\}$$
+                    - Unfortunately this might be too trivial of an example to be enlightening, sorry
+                - Question: isn't the Haskell class `Profunctor` really just always a Profunctor from $$\mathsf{Hask}$$ to $$\mathsf{Hask}$$?
+                    - Yes, and that's a very good point. It actually has the form $$\mathsf{Hask}^\mathrm{op} \times \mathsf{Hask} \rightarrow \mathsf{Hask}$$
+                    - So what's going on? It doesn't even go into $$\mathsf{Set}$$.
+                    - In categories, we define $$\mathrm{Hom}$$-things to be sets, but in Haskell, the type of things from `a` to `b` is the type `a -> b`, which is a __type__, not a set.
+                    - This is related to the notion of closed category.
+                    - There's a notion of **enrichment**, where a category has $$\mathrm{Hom}$$-things in a category other than $$\mathsf{Set}$$
+                    - The precise way to think about Haskell is that $$\mathsf{Hask}$$ is a self-enriched category, a category enriched in $$\mathsf{Hask}$$.
+                    - And when we define profunctors, the codomain of the profunctor shouldn't always really be $$\mathsf{Set}$$, but rather the category of enrichment.
+                    - So that's how an endoprofunctor on $$\mathsf{Hask}$$ (considered as self-enriched) ends up being a functor from $$\mathsf{Hask}^\mathrm{op} \times \mathsf{Hask} \rightarrow \mathsf{Hask}$$
+            - We introduced monads so we could talk about Kleisli categories, which are categories based on $$\mathsf{Set}$$ or $$\mathsf{Hask}$$, but are different. 
+                - Profunctors are often used in Haskell to represent the $$\mathrm{Hom}$$-functors of such Kleisli categories. 
+                    - Bartosz will pick that up tomorrow.
+        - ## Contravariant functors
+            - A contravariant functor from $$\mathcal{C}$$ to $$\mathcal{D}$$ is a normal functor from $$\mathcal{C}^\mathrm{op} \rightarrow \mathcal{D}$$
+            - Some authors put normal functors and contravariant functors on a more equal footing, in which case they will call a normal functor a **covariant functor**
+            - In Haskell: ```class Contravariant f where
+  contramap : (a -> b) -> f b -> f a```
+        - ## Presheaves
+            - A presheaf on a category $$\mathcal{C}$$ is a contravariant functor to $$\mathsf{Set}$$ (or to the category of enrichment, so in Haskell you might want to think of $$\mathsf{Hask}$$ instead of $$\mathsf{Set}$$).
+            - This is also just a functor from $$\mathcal{C}^\mathrm{op} \rightarrow \mathsf{Set}$$ (or $$\mathsf{Hask}$$)
+            - ### Example: Representable presheaves
+                -  Given $$a \in \mathrm{Ob}\,\mathcal{C}$$,
+                - $$Y_a = \mathcal{C}(-,a) : \mathcal{C}^\mathrm{op} \rightarrow \mathsf{Set}$$
+                - action of $$Y_a$$ on objects: $$x \mapsto \mathcal{C}(x,a)$$
+                - action of $$Y_a$$ on morphisms: $$(f : y \rightarrow x) \mapsto \left( x \xrightarrow{\phi} a \right) \mapsto \left(y \xrightarrow{f} x \xrightarrow{\phi} a\right)$$
+                - The analogy of shapes and generalized elements packages up nicely into this functor.
+                - $$Y_a$$ is called the **representable presheaf on** $$a$$.
+            - There's a category called $$\mathsf{PSh}_\mathcal{C}$$, called the category of presheaves on $$\mathcal{C}$$:
+                - The objects are presheaves
+                - The morphisms are natural transformations
+                - This is a specific sort of functor category, namely $$\left[ \mathcal{C}^\mathrm{op}, \mathsf{Set}\right]$$
+        - ## Yoneda Lemma
+            - The Yoneda Lemma is a sort of coherence result that applies to all of category theory.
+                - What do I mean by coherence result?
+                    - We have some ambiguity in diagrams between, say  $$f⨾ (g ⨾ h)$$ and $$(f ⨾ g)⨾ h$$, and we have an axiom that says these have to actually be equal.
+                    - The Yoneda lemma is a theorem, it's not enforced as an axiom, but it has a similar flavor.
+            - Theorem (Yoneda): Given $$a \in \mathrm{Ob}\,\mathcal{C}$$, $$F : \mathcal{C}^\mathrm{op} \rightarrow \mathsf{Set}$$,
+                - (Instead of just applying $$F$$ to $$a$$, another way to get a set from $$a$$ is to promote $$a$$ to a presheaf $$Y_a$$ and then looking at the hom-set $$\mathsf{PSh}_\mathcal{C}\left(Y_a, F\right)$$)
+                - $$Fa \simeq \mathsf{PSh}_\mathcal{C}\left(Y_a, F\right)$$
+            - This looks very abstract. Here's some intuition for why it's surprising/important.
+                - $$\forall x \in \mathcal{C}, Y_a(x) \xrightarrow{\alpha_x} F x$$
+                - Moreover, I want $$\alpha$$ to be natural.
+                - This seems like a lot of data! For every morphism from $$a \rightarrow x$$, I need to specify an element of $$F x$$.
+                - Whereas on the other side of the $$\simeq$$, I just need to specify one element of this one set $$F a$$
+                - It's "easy" to see how we construct the element of $$Fa$$:
+                    - We use $$\mathrm{id}_a$$, which is an element of $$Y_a(a)$$, so we can use the presheaf to get an element of $$Fa$$.
+                - It would be interesting to discuss how you can go back the other way, but for time's sake, I'll leave it to Bartosz or to an exercise.
+                - But this is a very powerful fact you can use to reason about programming, because it says that you can compress a lot of information into just an element of $$Fa$$.
+            - ### Corollaries
+                - Take $$F = Y_b$$. Then we have
+                    - $$\mathsf{PSh}_\mathcal{C}(Y_a, Y_b) \simeq Y_b (a) = \mathcal{C}(a,b)$$
+                    - This gives a full and faithful functor from $$\mathcal{C}$$ into $$\mathsf{PSh}_\mathcal{C}$$.
+                - If $$Y_a \simeq Y_b$$, then $$a \simeq b$$!
+                    - If we have two objects that "appear the same, as viewed from all the objects of $$\mathcal{C}$$", then those two objects have to __be the same__ (up to isomorphism, which is the notion of sameness that we care about).
+                - There's a nice game interpretation:
+                    - Two players (you and me) agree on $$\mathcal{C}$$.
+                    - I pick an object $$a : \mathcal{C}$$, and keep it secret, but I tell you $$Y_a$$: if you tell me an object $$x$$, I tell you all the $$x$$-shaped generalized element of $$a$$, and if you give me a morphism, I tell you how that changes the views
+                    - You have to guess $$a$$ up to isomorphism.
+                    - The Yoneda lemma says that you can always win this game!
+                    - You can try playing this game with a friend, like with a finite category, and you'll see that it's always rigged in someone's favor!

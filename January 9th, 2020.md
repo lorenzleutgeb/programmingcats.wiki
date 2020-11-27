@@ -1,0 +1,77 @@
+- davidad's notes
+    - Brendan teaching today.
+    - What a category looks like is dots and arrows,
+    - but it also has additional stuff: composition.
+        - I can think of any path of arrows as a single arrow.
+        - Identity morphisms are still composition! They're composition of the empty path.
+    - Guiding metaphor for this class: __programming languages can be thought of as forming a category__.
+        - The objects are the types, and the arrows are the functions.
+        - You can work with Haskell much like you work with a category.
+    - But for now, I want you to forget about functions. Set-like categories give you great intuitions, but also give you __too much intuition__.
+        - You might ask, given a morphism, what function it is—what the elements of its source object are, and what it does to them... If you're asking that, stop asking (for now).
+    - # Examples of categories
+        - ## Categories as shapes
+            - 1 object, 1 arrow. Sometimes called $$\mathbf{1}$$ or the "walking object"
+                - What's the composition rule? I claim there is a unique one.
+                - $$A⨾A = A$$
+            - "Pair" category
+                - Two objects, only identity morphisms
+                - Question: What about morphisms from one object to the other?
+                    - $$P(0,0)=\{\text{id}_0\}$$
+                    - $$P(0,1)=\{\}$$
+                    - $$P(1,0)=\{\}$$
+                    - $$P(1,1)=\{\text{id}_1\}$$
+            - $$\cdot \rightarrow \cdot$$, called $$\mathbf{2}$$, or the "walking arrow"
+            - "Walking isomorphism": $$\cdot \leftrightarrows \cdot$$
+                - How many arrows does this have? 4.
+        - ## (Pre)order categories
+            - Here we make the arrow-set deliberately very **thin**: between a pair of objects we either have one arrow or none at all.
+            - Hasse diagram
+            - Typeclass inheritance
+        - ## Monoid categories
+            - One object
+            - Arrows as $$\mathbb{N}$$
+                - with composition as $$+$$
+                - with composition as $$\times$$
+                - with composition as $$\max$$
+                    - Question: what's the identity? 0
+            - A Rubik's cube
+        - Group exercise: what's your favorite category and why is it a category?
+    - # Thinking categorically
+        - ## Relationships matter
+            - Something very special about the category of sets is that $$X \simeq \mathsf{Set}(1,X)$$
+            - In general, this is not true for all categories! There isn't always a special object from which you can understand all other objects just by **probing** like this
+            - However, we'll define a **generalized element** of some object $$X$$ in a category $$\mathcal{C}$$ of shape $$A$$ is an arrow $$e : \mathcal{C}(A,X)$$
+            - From JHU radiology department, a slogan: "One view is no view!"
+                - (similar to Minskyism, "if you understand something in only one way, you haven't understood it at all!")
+            - A magical fact is that if you range over __all__ generalized elements, you get to know the category completely.
+        - ## Duality
+            - Everything that works with arrows going in also works with arrows going out
+            - You might define a corresponding thing called a generalized attribute of $$X$$ to be an arrow $$\mathcal{C}(X,A)$$
+        - ## Isomorphic objects are the same
+            - ( https://ncatlab.org/nlab/show/principle+of+equivalence )
+    - # Haskell
+        - ## The $$\lambda$$-calculus
+            - Is about functions
+            - Fix some variable set...
+            - Two ways you can create functions:
+                - $$\lambda x . A$$ ($$A$$ as a function of $$x$$), lambda-abstraction
+                - $$A B$$ : given any two terms, you can apply one to the other, because everything is a function.
+                    - Application is so primitive that we aren't even going to give it a symbol, just juxtaposition
+            - The identity is $$\lambda x . x$$. 
+                - Notion of reduction goes like $$(\lambda x . x) B \Rightarrow B$$.
+            - Question: composition?
+                - Composition is $$\lambda f. \lambda g. \lambda x. f (g x)$$
+            - $$(\lambda x. (x y) x)(zz) \Rightarrow ((zz)y)(zz)$$
+        - Syntax of Haskell is based on this: `id = \x -> x`
+        - Claim is that this is very expressive, a universal model of computation.
+        - But it's very unstructured. How would you go about doing even Boolean logic with lambda calculus? You need to find terms for True, False, etc...
+        - Questions
+            - Is application associative?
+                - No. If you write $$A B C$$, it is automatically parenthesized as $$(A B) C$$, which $$\neq A (B C)$$
+            - What does it mean to have $$\lambda z . z z$$?
+                - $$z$$ is a function, and it's being applied to itself.
+    - Backpack analogy:
+        - Balance between the big pocket that you can put anything in, and the little structured pockets
+        - Programming language design is about balancing structure and expressivity
+        - Haskell's solution is to introduce types. Types will be the objects of a category, and that's what this course is about!

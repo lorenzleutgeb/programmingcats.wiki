@@ -1,0 +1,103 @@
+- davidad's notes
+    - David teaching today
+    - What we're moving towards is `Applicative`s, which in Haskell are equivalent to lax monoidal functors in category theory, but to tell you what that is I have to start with...
+    - # Monoidal Categories
+        - Definition: Let $$\mathcal{C}$$ be a category. A __strict monoidal structure__ on $$\mathcal{C}$$ consists of:
+            - A functor $$\otimes : \mathcal{C} \times \mathcal{C} \rightarrow \mathcal{C}$$, called the **monoidal product**, and pronounced "tensor"
+                - This is a type constructor that takes two types (objects) and makes a new type (object),
+                - but it also maps on morphisms: if $$c_1 \xrightarrow{f_1} c_1'$$ and $$c_2 \xrightarrow{f_2} c_2'$$, then $$(f_1,f_2)$$ is a morphism in $$\mathcal{C} \times \mathcal{C}$$, and I can fmap $$\otimes$$ it to get a morphism $$c_1 \otimes c_2 \xrightarrow{f_1 \otimes f_2} c_1' \otimes c_2'$$
+            - An object $$I \in \mathrm{Ob}\,\mathcal{C}$$, called the **monoidal unit**
+            - Such that:
+                - $$c \otimes I = c$$, $$I \otimes c = c$$, $$c_1 \otimes (c_2 \otimes c_3) = (c_1 \otimes c_2) \otimes c_3)$$
+                - These $=$ signs are where the strictness comes in. If we instead required isomorphims, and for the isomorphisms to work well together, that would be a **(non-strict) monoidal category**
+        - Question: do both morphisms need to exist in order for $$f_1 \otimes f_2$$ to exist?
+            - Yes. You need both sides.
+            - This is sometimes called parallel composition: you're just taking $f_1$ and $f_2$ in parallel.
+            - Aside: monoidal categories are the setting for **string diagrams**, which are a 2-dimensional syntax for composition and parallel composition.
+        - Examples:
+            - 1. A monoid $$(M,\ast,e)$$ can be considered as a discrete monoidal category
+                - The objects are $$M$$
+                - The only morphisms are identites
+                - $$\otimes$$ is the monoidal product
+                - $$e$$ is the monoidal unit
+            - 2. Let $$\mathcal{C}$$ be a category, and consider $$\mathrm{End}(\mathcal{C})=[\mathcal{C},\mathcal{C}]$$ the category of functors from $$\mathcal{C}$$ to $$\mathcal{C}$$. Here's a monoidal structure:
+                - The monoidal product is composition, i.e. $$F\otimes G := F ⨾ G$$
+                - What's the monoidal unit?
+                    - Identity functor $$\mathrm{Id}_\mathcal{C}$$
+            - 3. Tuples of sets
+                - Objects are $$\mathrm{Ob} := \left\{ \left(S_1,\ldots,S_n\right) \middle| n\in\mathbb{N}; \forall i\in[1\ldots n], S_i \in \mathrm{Ob}\,\mathsf{Set} \right\}$$
+                - $$\mathrm{Hom}( (S_1,\ldots,S_n),(T_1,\ldots,T_m) ) = \mathsf{Set}\left(\prod_{i=1}^n S_i, \prod_{i=1}^m T_i\right)$$
+                - This is equivalent to the category of sets, but isn't exactly.
+                    - Question: How do you go from a set to a tuple of sets?
+                        - $$S \mapsto (S)$$
+                - There's a different, bigger definition of a non-strict monoidal category, where $$\mathrm{Set}$$ just __is__ a monoidal category, but any monoidal category 
+                - This won't work for higher categories, but for monoidal categories, you can actually use __as a definition__ that a monoidal category is a category which is equivalent to a strict monoidal category.
+            - 4. Sets and (__disjoint__) union
+                - Objects are sets, morphisms are functions
+                - Monoidal product is disjoint union $$A \otimes B = A + B$$
+                - Monoidal unit is $$\emptyset$$
+                - This is just a different monoidal structure on the same category $$\mathrm{Set}$$. Both product and coproduct are possible monoidal products, and there are even other possible monoidal products (though I haven't ever seen them used)
+                - Question: why not non-disjoint union?
+                    - Answer: non-disjoint union is not functorial
+            - 5. $$\mathrm{Cat}$$ (the category of categories) with $$\times$$ and $$\mathbf{1}$$
+                - Objects are categories, morphisms are functors
+                - Monoidal product is product of categories
+                - Monoidal unit is $$\mathbf{1}$$, the category with one object and one morphism
+        - ## Monoid in a monoidal category
+            - Definition: Let $$(\mathcal{C}, I, \otimes)$$ be a monoidal category. A monoid in $$(\mathcal{C}, I, \otimes)$$ consists of:
+                - An object $$M \in \mathrm{Ob}\,\mathcal{C}$$
+                - A morphism $$(\ast) : M\otimes M \rightarrow M$$
+                - A morphism $$e : I \rightarrow M$$
+                - Subject to
+                    - Unitality $$e \ast m = m = m \ast e$$
+                    - Associativity $$(a \ast b) \ast c = a \ast (b \ast c)$$
+            - What's a monoid in the category of sets?
+                - With the monoidal structure $$(\mathsf{Set},1,\times)$$?
+                    - $$e$$ is a morphism from $$1 \rightarrow M$$, so just an element of $$M$$, $$(\ast)$$ is just an actual binary function, etc.
+                    - A monoid in the category of sets is a monoid in the usual sense.
+                    - We recovered the original definition of monoid from something much more general
+                - With the monoidal structure $$(\mathsf{Set}, \emptyset, +)$$?
+                    - Not a monoid in the usual sense, something weird
+            - What's a monoid in $$\mathsf{Cat}$$?
+                - A category $$\mathcal{C}$$, with a functor $$\ast$$ from $$\mathcal{C}\times\mathcal{C}\rightarrow \mathcal{C}$$...
+                - A monoidal category is a monoid in the category of categories!
+                    - We did need to define a monoidal category for its own sake first, otherwise this would be circular, but it's nice to recover the definition inside of itself
+            - What's a monoid in $$(\mathrm{End}(\mathcal{C}), \mathrm{id}, ⨾ )$$?
+                - It's a functor $$F : \mathcal{C} \rightarrow \mathcal{C}$$,
+                - and a natural transformation from $$F \otimes F = F ⨾ F$$ to $$F$,
+                - and a natural transformation from $$\mathrm{id}$$ to $$F$$.
+                - **It's a monad!**
+                - The monoid laws (unitality, associativity) in this context unpack into the __monad laws__ (https://wiki.haskell.org/Monad_laws)
+        - ## Lax monoidal functor
+            - Let $$\mathcal{C}$$ and $$\mathcal{D}$$ be monoidal categories (categories equipped with a monoidal structure). What is a morphism between them? My preferred notion is **lax monoidal functor** (others prefer, as a default, to think about strong monoidal functors).
+                - Definition: A lax monoidal functor $$(\mathcal{C},I_\mathcal{C},\otimes_\mathcal{C}) \rightarrow (\mathcal{D},I_\mathcal{D},\otimes_\mathcal{D})$$ consists of:
+                    - an ordinary functor $$\mathcal{C} \xrightarrow{F} \mathcal{D}$$
+                    - $$I_\mathcal{D} \xrightarrow{\eta} F(I_\mathcal{C})$$ in $$\mathcal{D}$$
+                    - $$F(c_1)\otimes_\mathcal{D} F(c_2) \xrightarrow{\mu} F(c_1 \otimes_\mathcal{C} c_2)$$, a natural transformation in $$c_1$$ and $$c_2$$
+                        - Technically a natural transformation from $$(F \times F)⨾ \otimes_\mathcal{D} \Rightarrow \otimes_\mathcal{C} ⨾ F$$
+                    - satisfying unitality and associativity
+                        - you'll have to look this up on nLab, but it means what you'd expect
+                - It's **strong** of $$\eta$$ and $$\mu$$ are isomorphisms, and **strict** if they are identities.
+            - Examples:
+                - If we have two monoids $$M$$ and $$M'$$ and consider them as monoidal categories, a lax monoidal functor from $$M$$ to $$M'$$ is just a monoid homomorphism
+                - The powerset functor $$ P : \mathsf{Set} \rightarrow \mathsf{Set}$$ is a lax monoidal functor
+                    - $$\mu : P(X)\times P(Y) \rightarrow P(X \times Y) := (A \subseteq X, B \subseteq Y) \mapsto \left\{ (x,y) \middle| x \in A \wedge y \in B \right\}$$
+                    - Question: what if we always gave the empty subset of $$X \times Y$$?
+                        - Something would go wrong with unitality: when you product with the singleton set, you wouldn't get back where you started
+                - Distribution monad $$\mathrm{Dist} : \mathsf{FinSet} \rightarrow (\mathsf{Set}, 1, \times)$$
+                    - $$\mu : \mathrm{Dist}(X) \times \mathrm{Dist}(Y) \rightarrow \mathrm{Dist}(X \times Y)$$ gives the product distribution (where $$X$$ and $$Y$$ are independently sampled from their separate distributions)
+                - Lists $$\mathrm{List} : (\mathsf{Set}, 1, \times) \rightarrow (\mathsf{Set},1,\times)$$
+                    - $$\eta : 1 \rightarrow \mathrm{List} 1 := \ast \mapsto [\ast]$$
+                    - $$\mu$$ has a really nice description in Haskell:
+                        - ```mu xs ys = [ (x,y) | x <- xs, y <- ys]```
+                    - It's like powerset, but in powerset your elements are not ordered. So a reasonable question to ask here is what orderings would work?
+                - $$\mathrm{PosInfList} : (\mathsf{Set}, 1, \times) \rightarrow (\mathsf{Set},1,\times)$$
+                    - Possibly infinite lists
+                    - ```mu [] _ = []
+mu _ [] = []
+mu (a : as) (b : bs) = (a,b): (mu as bs)```
+                    - Now $$\mu([1,2,3],[a,b]) = [(1,a),(2,b)]$$.
+                    - This is called `zip`
+                    - What's $$\eta$$, the unit?
+                        - It's an infinitely long list of $$\ast : \mathsf{Unit}$$, that is, $$[\ast,\ast,\ast,\cdots]$$
+                    - 

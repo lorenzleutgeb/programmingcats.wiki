@@ -1,0 +1,96 @@
+- davidad's notes
+    - Welcome! (Brendan Fong)
+        - David Spivak and I (Brendan) are researchers at MIT in category theory, particularly in how it can be applied.
+            - David:
+                - CT is this mathematics for structure, organization, and relationship.
+                - Some people say all you need to understand the real world is optimization. But others say that there's relationships out there. These are different perspectives!
+                - In programming, sometimes you want absolute speed and work in assembly (optimization mindset), but sometimes you want to work with other people and have your code fit together (relationship mindset), and for that, CT-inspired frameworks are helpful.
+        - Bartosz Milewski represents the programming side. Original background in theoretical physics, but ended up working at Microsoft, and first book was on C++. But his second book was on [[category theory]].
+        - There's still sort of a gap between us (David & Brendan) and the programmers interested in CT. We're teaching this course to help close the gap between our ways of thinking and our communities.
+        - Introductions from students:
+            - I got into CT from Bartosz's videos. I think everything is easier with a language of abstraction.
+        - Some people are here internationally and from all over the country from the ACT community, so hopefully you'll get to meet them.
+    - David Spivak (on Haskell, mostly)
+        -  I just learned Haskell from Bartosz, and it's such a beautiful programming language that you can almost read what you write.
+        - It's an ascendant language; in use at Google, Facebook, Twitter, Amgen, AT&T, BofA, etc.
+            - Part of this is because very good programmers just like it.
+        - CT is a major inspiration for the language, so the ideas we're talking about are very appropriate to it.
+        - One of the biggest real-world applications of CT, that we've left out of ACT.
+        - Pure CT is almost never useful, __unless__ you at the very end give yourself a way to kind of break it.
+            - Math never quite applies. Nothing's perfectly math in this world. But there's this pure side for thinking, and this applied side for doing, and they almost relate precisely, and it's closely enough to be useful.
+        - Hask is not a category! People make mistakes like "every endofunctor has both an initial algebra and a final coalgebra and they coincide". That's not true! The identity endofunctor doesn't even have them coincide.
+        - You don't need to know what a set is, or a function, but on the 1st day (this is the 0th day), we will talk about categories, by the end. So you don't need to know anything, but pay attention. If you have a question, you don't understand something, ask it immediately, otherwise you drift away!
+    - Bartosz Milewski
+        - 2 mathematicians and 1 physicist teaching people programming—sounds like the beginning of a joke
+        - I prefer to say programmers rather than computer scientists. Computer scientists are essentially mathematicians. Programmers are down-to-earth, practical.
+        - On the other hand, CT is one of the highest-abstraction fields in mathematics: a really strange marriage between these two human activities!
+        - In order to understand why programming relates to CT, ask: What's the essence of programming?
+            - When you learn assembly language, you realize it's an activity where you're talking to a computer as a totally alien mind.
+                - It takes everything literally. It will execute whatever you tell it to.
+                - If you make a little mistake, it will just fail; unlike human communication where I can wave my hands and you understand more or less what I mean. You have to be absolutely precise.
+                - For a computer, there's no complex thing. It can process terabytes of data with no problem. It can run a program full of gotos, unstructured, and the chance of execution error will be no different.
+                - So programmers have a sort of inferiority complex: the computer can deal with all this data and all these gotos, and I can't. Is my mind weaker?
+                - On the other hand, a computer will never pose a new problem.
+            - Assembly language is a little better than binary or octal; it has some crutches for humans so that we can deal with it, like labels...
+                - You can label certain addresses with human names, which the computer will then throw away.
+                - THe computer doesn't need that, but we do. Why?
+                - We have this small brain, a small capacity of dealing with complexity.
+            - We have developed this strategy for solving problems: subdividing the problem into smaller problems. Decomposing it.
+                - We do it recursively, splitting subproblems into smaller subproblems, until we reach a basic level where we have a library call, or a simple loop that I can understand fully.
+                - Once we have got to the bottom of a big tree, we solve these tiny problems, and then we have to **recompose** the solutions.
+                - So decomposition and recomposition is so basic, necessary, and essential, in programming.
+            - "**You have to be a master of this** if you want to be a good programmer, this **decomposition and recomposition** idea." When I worked at Microsoft,...
+                - one of my first assignments was to port a Mach operating system (bought from CMU) to potentially be the basis of a next version of WIndows...
+                - I knew very little about OS back then, but the first thing you notice is its subdivision into components. It had beautiful structure—was written by real professionals.
+                - There's a subsystem for the filesystem, for the network, for virtual memory, and so on.
+                - I was assigned to the virtual memory subsystem, and I had to learn a lot about that, and also a little about some other subsystems, but I didn't have to learn all the details of the other components. That's the essence of subdivision.
+                - Structure all the way down: every piece had smaller pieces.
+                - **You have to be a master of this** if you want to be a good programmer, this **decomposition and recomposition** idea.
+            - Humans have evolved, and other animals also to some extent, a way of decomposing situations into subcomponents so we can figure out how to deal with it.
+        - Until recently (20th century), there was not really a **science of patterns**,.. and then people came up with Category Theory.
+            - Category Theory is a meta-theory that talks about the structure of things.
+            - Initially the structure of mathematics: patterns that keep repeating in different areas of mathematics.
+        - Category Theory is considered so difficult—even for mathematicians—because the __first examples__ in Mac Lane are taken from algebraic topology, representation theory, complex analysis, and they say "you see the pattern, right?"
+            - To learn it the traditional way, you have to already know a lot of very advanced math.
+        - But a lot of the patterns can be translated into Haskell, or can be illustrated by programming concepts.
+            - If you want a royal road to CT and you're a programmer, you can forget about topology and ring theory: just use examples from programming.
+        - Where do we search for new patterns?
+            - Category theory is just this wonderful reservoir of ideas about composing and decomposing things!
+            - Programmers are sometimes confused as they find patterns (like "monad") that are like nothing else they've never seen. It's a very abstract thing, but
+            - It's a __completely new tool__ for composing things!
+            - "I've been doing stuff like this all the time, but I've been doing it from scratch and missing certain parts that make it so obvious and nice."
+        - So I think it will be a very productive thing for us to learn elements of CT and programming __in parallel__.
+    - Brendan
+        - For me this course is about how to think about category theory, the formal language of composition, synthesis, how wholes relate to parts.
+        - The relation to programming for me is a vehicle to test whether the ideas are helping you to think in a practical way.
+        - See whether you can do these exercises: write code that typechecks, compiles, but also performs practical tasks, like constructing a solitaire game (or even more practical than that!)
+        - Let's just say a few technical terms that you can expect to show up.
+            - 1. Fundamental definitions of category theory
+                - Categories
+                    - A category studies arrows $$\cdot \rightarrow \cdot$$.
+                    - But not just single arrows, also composable arrows $$\cdot \rightarrow \cdot \rightarrow \cdot$$.
+                    - How does this relate to Haskell functions? Like so: $$\cdot \xrightarrow{\text{function}} \cdot$$.
+                    - But we don't want to be able to give nonsense inputs to functions, so we have these things called "types", like String, Integer, Boolean, and those are the dots in our category.
+                - Functors
+                    - Realized in Haskell as type-constructors.
+                - Natural Transformations
+                    - Realized in Haskell (almost) as polymorphic functions: a function for every type.
+            - 2. Universal constructions $$\equiv$$ Algebraic Data Types (ADTs)
+                - "Unit type" ()terminal object)
+                - Product types
+                - Sum types
+            - 3. Algebras and coalgebras for a functor $$\equiv$$ recursive data types
+            - 4. Monads $$\equiv$$ (a theory for) side effects
+            - 5. Special topics
+                - Optics, lenses, profunctors?
+                - Applicatives?
+                - TBD in the last week.
+        - Administrivia
+            - Every weekday Jan 7-31 except Monday Jan 20:
+                - 2-3pm class (14:05-14:55)
+                - 3-3:30pm "office hours"
+            - This course is also an actual MIT course, and can provide 3 units of credit.
+            - First homework: come up and introduce yourselves to us today or tomorrow
+            - 3 PSets will be put out, due 1/16, 1/24, and 1/31.
+            - Videos will be posted hopefully by midnight after each lecture.
+            - There will be course notes online.

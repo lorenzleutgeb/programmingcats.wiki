@@ -1,0 +1,70 @@
+- davidad's notes
+    - David teaching today. Going to work up through the definition of a category, but probably not introduce any Haskell today.
+    - A program is a plan of action: a (hopefully concise) description of how we go from input to output. Those are also what categories are about.
+    - The words in the definition of a category involve words from set theory, so we have to start with...
+    - ## Sets
+        - Set theorists are mainly interested in cardinalities (sizes of sets) and axioms of sets.
+        - They never tell you what a set is. They tell you ways of making new sets from old sets, and two ways of making new sets from nothing ($$\emptyset$$ and $$\mathbb{N}$$).
+        - We're not using Zermelo-Fraenkel set theory, we're doing something much simpler.
+            - A set is a sack of dots, that have labels.
+                - 
+            - Not a "bag": can't have duplicates.
+            - It's really __more like the pointer is called a, than the actual dot__.
+                - (This is because an element is a morphism from the terminal object.)
+            - My favorite sets go like $$\underline{0}, \underline{1},\ldots$$
+                - $$\underline{0}:=\empty$$
+                - $$\underline{1}:= \{1\}$$
+                - It's a personal choice whether these start at 0
+                - $$\mathbb{N}:= \{0,1,\ldots\}$$
+                - $$\mathbb{Z}:=\{\ldots,-2,-1,0,1,2,\ldots\}$$
+                - $$\mathsf{Bool} := \{\mathsf{True}, \mathsf{False} \}$$
+            - Sets aren't ordered.
+                - An "ordered set" is a set with a binary relation etc. Ordering is a category-theoretic construct that matters, but it's not built into sets.
+        - Sets were perhaps chosen as a foundation of math because they're so simple.
+        - Equality between sets?
+            - Two sets are equal if they have the same elements: $$\forall X \forall Y \left[ \forall z (z \in X \Leftrightarrow z \in Y) \Rightarrow X=Y\right]$$
+            - But we'll mostly only care about isomorphism.
+        - ## Functions
+            - Rules for assigning values of one set to values of another
+            - Square root isn't immediately a function because it's multi-valued
+            - If a function seems two-valued, we have to fix it up somehow, like $$\sqrt{\cdot} : \mathbb{R}_{\geq 0} \rightarrow \mathbb{R}_{\geq 0} \times \mathbb{R}_{\leq 0}$$
+            - A **total** and **deterministic** lookup table
+            - $$\log$$ isn't a function from $$\mathbb{R}$$, but it is a function from $$\mathbb{R}_{>0}$$
+            - Exercise: how many functions are there? (just kidding) from 2 to 3? from $$\underline{m}$$ to $$\underline{n}$$?
+                - Answers:
+                    - 9
+                    - $$n^m$$
+            - Does this work when $$m=0$$? **Yes**, totality and determinism are vacuously satisfied, but there are no choices, so there's only 1 function.
+            - Does it work when $$n=0$$? **Yes**, our convention is that $$0^0=1$$. In calculus they'll tell you that it depends on how you limit, "are you limiting faster on the zero or the zero?", which is true in analysis, but not for us.
+                - see https://en.wikipedia.org/wiki/Zero_to_the_power_of_zero#History_of_differing_points_of_view
+        - ## Composition
+            - For some reason in calculus you're always taking derivatives of things like $$\sin(\cos(x))$$,, just in case... ... I shouldn't make fun of other subjects.
+            - Sticking together the arrows
+            - Note the associativity: you can follow paths unambiguously
+            - We use diagrammatic order! $$f ⨾ g := g \circ f$$.
+            - Application is composition with a global element: $$f(x) = x ⨾ f$$ where $$f : A \rightarrow B$$ and $$x : \underline{1} \rightarrow A$$.
+        - ### Isomorphism
+            - A function $$f : A \rightarrow B$$ is called an isomorphism iff there exists a function $$g : B \rightarrow A$$ such that $$f ⨾ g = \text{id}_A$$ and $$g ⨾ f = \text{id}_B$$.
+            - For all intents and purposes these sets are the same, in that someone has exhibited a way that they're the same.
+            - If you only have $$f⨾ g = \text{id}_A$$, then f is (almost) a **retraction**.
+            - Bonus question: is every injection always a retraction?
+    - # Categories
+        - If you're worried about Russell's Paradox, come see me after class. There's something called Grothendieck Universes that's going to make that problem go away.
+        - What does a category $$\mathcal{C}$$ consist of?
+            - A set $$\text{Ob}(\mathcal{C})$$, the elements of which are called "objects"
+            - For every two objects $$c, d \in \text{Ob}(\mathcal{C})$$, there is a set $$\mathcal{C}(c,d)$$, elements of which are called "morphisms from $$c$$ to $$d$$".
+                - If $$f \in \mathcal{C}(c,d)$$, I'll write $$f : c \rightarrow d$$.
+            - For any object $$c$$, a chosen element $$\text{id}_c : c \rightarrow c$$
+            - For any three objects $$c, d, e \in \text{Ob}(\mathcal{C})$$ and morphisms $$f : c \rightarrow d$$ and $$g : d \rightarrow e$$, there is a chosen morphism $$f ⨾ g : c \rightarrow e$$.
+        - If someone tells you they have a category, then you're supposed to be able to ask them for the objects, morphisms, identities, and composition. And then you're allowed to check their facts on two basic rules:
+            - A. **Unitality**: for any $$f : c \rightarrow d$$, we must satisfy $$\text{id}_c ⨾ f = f$$ and $$f ⨾ \text{id}_d = f$$
+            - B. **Associativity**: $$f_1 ⨾ (f_2 ⨾ f_3) = ()f_1 ⨾ f_2) ⨾ f_3$$.
+        - Question: what are examples that fail A or B?
+            - $$\text{Ob}(\mathcal{C}_\text{bad}) = \{\cdot\}$$
+            - $$\mathcal{C}_\text{bad}(\cdot,\cdot) = \mathbb{N}$$
+            - $$\text{id}_\cdot = 1$$
+            - $$m ⨾ n = m^n$$
+        - Question: if there's only one object, doesn't that mean there's only one morphism from it to itself?
+            - Morphisms aren't necessarily functions!
+        - Question: can the hom-set be empty?
+            - Yes!

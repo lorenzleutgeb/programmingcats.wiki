@@ -1,0 +1,100 @@
+- davidad's notes
+    - David teaching today.
+    - Any questions?
+        - Question: Can the identity be anything other than $$f(x) := x$$?
+            - Objects in categories don't contain values, so we can't even really ask that question.
+            - But the closest thing we have is generalized elements: $$\mathrm{id}(x : A \rightarrow X)$$ __does__ have to equal $$x$$, because $$x ⨾ id = x$$
+    - ## Functors
+        - A category is a network of relationships. If I have two different categories, I can ask how those networks of relationships are related.
+        - The most used such notion is called **functor**.
+        - Definition
+            - A function acting on objects $$F : \text{Ob}\,\mathcal{C} \rightarrow \text{Ob}\,\mathcal{D}$$
+            - For all $$a, b : \mathrm{Ob}\,\mathcal{C}$$, a mapping of morphism-sets $$\mathcal{C}(a, b) \rightarrow \mathcal{D}(F\, a, F\, b)$$
+            - Must satisfy $$F\,\mathrm{id}_a = \mathrm{id}_{F\, a}$$
+            - Must satisfy $$F \, (f\, ⨾\, g) = (F\, f) \, ⨾ \, (F \, g)$$
+        - ### Functor puzzles
+            - How many endofunctors are there on $$2 := \left[a \rightarrow b\right]$$?
+                - There are three:
+                    - Id
+                    - Const $$a$$
+                    - Const $$b$$
+                - The swap functor fails, because it can't map the morphism.
+            - How many functors from $$2$$ to $$1 := [1]$$?
+                - One: choice is forced
+            - How many functors from $$2$$ to $$3 := \left[ a \rightarrow b \rightarrow c\right]$$?
+                - $$a \mapsto a, b \mapsto a$$
+                - $$a \mapsto a, b \mapsto b$$
+                - $$a \mapsto a, b \mapsto c$$
+                - $$a \mapsto b, b \mapsto b$$
+                - $$a \mapsto b, b \mapsto c$$
+                - $$a \mapsto c, b \mapsto c$$
+            - What does it mean for some diagram to commute?
+                - All paths in the diagram that start and end in the same place compose to equal morphisms
+            - Question: Do functors have to be invertible?
+                - No; not every functor has an inverse.
+                - Is there a name for invertible functors?
+                    - Yes: isomorphism of categories.
+                    - By the way, a better notion of [equivalence of categories](https://ncatlab.org/nlab/show/equivalence+of+categories) exists.
+            - $$2$$ happens to be the shape of a morphism, so it is not a coincidence that the number of functors from $$2 \rightarrow \mathcal{C}$$ count the number of morphisms
+            - How many functors are there from $$\mathsf{Set} \rightarrow 2$$?
+                - We have to assign to every set either True or False
+                - Two nonempty sets can't be sent to different values
+                - So there are 3:
+                    - Const False
+                    - Const True
+                    - or $$\emptyset \mapsto \mathrm{False}$$ and everything else maps to True
+        - Question: is there a special name for the category where objects are sets and the morphisms are only inclusions?
+            - Yes, it's called "the category of sets and inclusions" or "the category of sets and injections".
+        - ### Examples of functors
+            - The identity functor is always a functor from any category to itself
+            - $$F_2 : \mathsf{Set} \rightarrow \mathsf{Set} := A \mapsto A \times \mathbb{N}$$
+                - This is a functor because, if I have a function from $$A := \{a, b, c\} \rightarrow \{1, 2, 3\} =: B$$, I can make a function from $$A \times \mathbb{N} \rightarrow B \times \mathbb{N}$$
+                    - $$(f : A \rightarrow B) \mapsto (x, i) \mapsto (f(x), i)$$
+            - $$F_3 : \mathsf{Set} \rightarrow \mathsf{Set} := A \mapsto \{\text{foo}, \text{baz}\}$$
+                - This is a **constant functor**: it sends every object to one object, and every morphism to the identity.
+            - $$F_4 : \mathsf{Set} \rightarrow \mathsf{Set} := A \mapsto \mathsf{List}(A)$$
+                - Comment: The set $$\mathsf{List}(A)$$ is known in other parts of CS/discrete math as $$A^*$$
+                - What it does on morphisms is `fmap`
+                - Note that when I say it __does__ that, that's part of my definition of the functor, not something you could compute from what I've said already
+                    - It could map everything to the identity
+                - Question: How can a functor like this look inside the sets, when that's not part of the category-theory ontology?
+                    - It's because it's a functor __from $$\mathsf{Set}$$__: it gets to look at the data of $$\mathsf{Set}$$, which include the interpretation of objects as sets
+                - Question: Is $$\mathsf{Stream}$$ a functor from set to set?
+            - $$\mathsf{Stream} : \mathsf{Set} \rightarrow \mathsf{Set} := A \mapsto (\mathbb{N} \rightarrow A)$$
+                - For every set, I'll give you the set of streams
+                - For every morphism, I'll map the morphism you gave me over streams
+    - ### Categories themselves form a category
+        - Definition:
+            - $$\mathrm{Ob}(\mathsf{Cat})$$ is the collection of all categories (not including itself)
+            - $$\mathsf{Cat}(\mathcal{C},\mathcal{D})$$ is the collection of functors from $$\mathcal{C}\rightarrow\mathcal{D}$$
+            - Identity functors and composite functors
+    - ### In Haskell, to declare a functor...
+        - (Hask isn't really a category, just like 5 goats isn't really the number 5, but anyway...)
+        - Steps
+            - 1. declare a type constructor `F` with one variable
+                - This is like a functor from $$|\mathsf{Hask}| \rightarrow |\mathsf{Hask}|$$
+            - 2. declare that `F` is an instance of `Functor`, saying how to implement `fmap`
+        - Example
+            - ```data (WithString a) = WithStr (a, String)```
+                - Note the notation `(a, String)` means $$a \times \mathrm{String}$$
+            - ```instance Functor WithString where
+  fmap f (WithStr (x, s)) = WithStr (f x, s)```
+                - Here $$f : a \rightarrow b$$ and we're supposed to produce $$F(f) : F(a) \rightarrow F(b)$$
+                - Haskellers will often use the same name for type variables as for terms of that type, and for types as constructors; in math class, that's confusing, but 
+            - Question: are there other functors you could define for `WithString`?
+                - Yes, there are probably other functors of the same sort, which you can think about if you want
+    - ## Natural transformations
+        - Given categories $$\mathcal{C}, \mathcal{D}$$ and functors $$F, G : \mathcal{C} \rightarrow \mathcal{D}$$, a natural transformation $$\alpha : F \Rightarrow G$$ is...
+            - Intuition from Bartosz:
+                - $$F$$ creates a potentially warped/shrunken image of the shape of $$\mathcal{C}$$ in $$\mathcal{D}$$, and $$G$$ will have its own version of what $$\mathcal{C}$$ looks like in $$\mathcal{D}$$
+                - For each object in $$\mathcal{C}$$, I'm going to draw an arrow between the two images of them in $$\mathcal{D}$$
+                - "maps occur in $$\mathcal{D}$$, at the behest of $$\mathcal{C}$$"
+            - Formally:
+                - 1. For each $$c \in \mathrm{Ob}\,\mathcal{C}$$, a morphism $$\alpha_c : Fc \rightarrow Gc$$
+                - A. for each $$f : c_1 \rightarrow c_2$$, the naturality square commutes: $$F(f) ⨾ \alpha_{c_2} = \alpha_{c_1} ⨾ G(f)$$
+        - Does a natural transformation always exist?
+            - No.
+                - Functors from $$1 \rightarrow \mathcal{D}$$ are just objects in $$\mathcal{D}$$
+                - Naturality condition is trivial
+                - So natural transforms are just morphisms between those objects
+                - And there aren't always morphisms between each pair of objects.

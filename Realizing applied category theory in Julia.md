@@ -1,0 +1,199 @@
+- davidad's notes from Evan Patterson's seminar "Realizing applied category theory in Julia" (2020-01-16, 17:00, MIT room 2-255)
+    - # Introduction
+        - Applications of category theory outside pure math
+            - started in logic, type theory, and programming languages
+            - Now spread to:
+                - Quantum stuff
+                - Chemistry (Petri nets)
+                - Databases and knowledge representation
+                - Control theory and robotics
+                - Probability and statistics
+        - But where are the tools?
+            - In applied math, having the math is only half the story.
+            - Applied math must ultimately feed back into better scientific and/or computational methods,
+            - and in today's world software is a big part of how math becomes instantiated in a way that matters.
+            - The tool ecosystem for computational category is very immature
+                - There aren't really any standards, it's a bit of a wild wild west
+        - Two views on CT's relationship to software
+            - 1. **Designing with categories**: Like design patterns, but hopefully better, because they're based on more rigorous math. This is the philosophy that drives the [Programming with Categories] course.
+            - 2. **Computing on categories**: What are the data structures and algorithms necessary to build a computer algebra system for category-theoretic questions?
+            - This talk is really about the second one.
+        - Catlab.jl
+            - A pun on "Matlab"
+            - A Julia package that aims to be:
+                - A library that others could use as a starting point to apply CT in their domain
+                - A computer algebra system for categories (aspirationally)
+                - An interactive computing environment with CT aspects (the work here is being done mostly by Jupyter, so far)
+            - Some specific features:
+                - Ability to work with symbolic expressions
+                - Rendering string diagrams
+                - Rendering symbolic expressions into executable Julia code
+            - A way of looking at these features is translations between 3 representations:
+                - Graphical syntax
+                - Symbolic syntax
+                - Executable code
+        - Why use Julia for ACT?
+            - Julia is a modern programming language with
+                - Multiple dispatch
+                - Unicode operators
+                - A powerful macro system allowing custom syntax
+            - Julia is also practical:
+                - Designed to be fast
+                    - JIT compiler
+                - Growing adoption in conventional applied math community
+                    - I'd like to see ACT be part of broader applied math, and see Julia as one way to connect to optimization, stats, etc.
+        - Other existing Computational Category Theory projects
+            - Cateno by Jason Morton (unmaintained since 2015, but in Julia & a direct inspiration)
+            - Categorical Query Language (CQL) by Conexus AI (AGPL/proprietary), cofounded by David Spivak
+                - Solves word problems in finitely presented categories
+            - Statebox
+            - Rewriting and proof assistants for monoidal/higher categories
+                - Quantomatic
+                - Globular
+                - Cartographer
+                - Homotopy.io
+    - # Major Features
+        - ## Signatures
+            - This is not quite Julia code because Julia doesn't have dependent types, but this macro will get something out of this
+            - Two ways to instantiate a signature:
+                - 1. As Julia functions on concrete data types (@instance)
+                - 2. As typed systems of symbolic expressions (@syntax)
+            - Example of first kind: instance of Category with (type, dimension) pairs as objects and matrices as morphisms
+                - This is defined as Julia functions
+                    - Composition is defined in terms of Julia's built-in matrix multiplication
+            - Example of second kind:
+                - We can leave the @syntax empty, and still be able to manipulate objects and morphisms built from free variables
+                - With __no__ simplification logic, the associativity law is not true: (f⨾g)⨾h compares unequal to f⨾(g⨾h)
+                - We can define symbolic expressions that normalize at construction, e.g. by associating to the left and removing units, or just representing morphisms as lists.
+            - Signatures are based on Generalized Algebraic Theories (GAT), invented by Cartnell in his PhD thesis.
+                - GATs are like algebraic theories with types, and a simple form of "dependent" types.
+                - A classic example is that $$\mathrm{Hom}$$ in a category is a type that depends on two terms of $$\mathrm{Ob}$$
+                - Same expressivity as Essentially Algebraic Theories
+                - **Caveat**: Right now catlab doesn't support __axioms__ of algebraic theories, just the signature part. In the future maybe we'll support writing down axioms and even maybe trying to validate them somehow.
+                - **Wanted**: Math and data structures for treating GATs, or "doctrines" (like "compact closed") as **data**.
+                    - To create new ones from old ones, etc.
+                    - What's the right way? Food for thought...
+                    - But for now I'm just working with these GATs.
+        - ## Wiring Diagrams
+            - Also sometimes known as [[string diagrams]] (in physics and ACT) or "port graphs" (in CS)
+            - Two kinds of wiring diagrams:
+                - ### Combinatorial: wiring diagrams **as data structures**
+                    - Implemented on top of digraphs from LightGraphs.jl
+                        - Each box in the diagram corresponds to a vertex
+                        - Two special vertices represent the dangling wires
+                        - Arbitrary metadata on boxes, ports, and wires
+                    - Two interfaces for this data structure:
+                        - **Imperative**: Mutate by adding/removing boxes and wires
+                        - **Categorical**: composing and tensoring
+                    - Wiring diagrams are instances of `SymmetricMonoidalCategory`
+                    - Extra structure on the category (like closed) can be modeled by adding a type parameter (?)
+                    - Wiring diagrams as an operad
+                        - Composition in this operad is **substitution**
+                        - Inverse of substitution is **encapsulation** (may not be the standard name): replacing a subdiagram with a single box
+                - ### Topological: wiring diagrams as **diagrams**, embedded in $$\mathbb{R}^2$$
+                    - One way to get a wiring diagram layout is by making a morphism expression and treating it as a binary space partitioning tree
+                    - A completely different way is to pipe it out to a tool for generically visualizing directed graphs (specifically `graphviz`)
+                    - We can also draw out to TikZ
+            - Translating between wiring diagrams and morphism expressions
+                - Morphism expressions $$\rightarrow$$ wiring diagrams
+                    - Easy
+                    - Uniquely defined
+                - Wiring diagrams $\rightarrow$ morphism expressions
+                    - Not uniquely defined (interchange law)
+                    - Not easy!
+                    - Algorithm inspired by "series-parallel digraphs" (Valdes et al 1982; Mitchell 2004)
+                        - Caveat: need to make math out of this adaptation of the algorithm!
+                        - Algorithm tries to maximize parallelism ("prefers $$\circ$$ over $$\otimes$$")
+                        - It's based on "series and parallel reductions": partially turning parts of the wiring diagram into morphism expressions in some order until it's all just a morphism expression
+                        - Is this the best algorithm for this? Is it even a good algorithm? I don't know
+                - Question: are the wiring diagrams morphisms in a bicategory?
+                    - Maybe, because rewriting morphisms are 2-cells?
+                - Normalization by round-trip?
+                    - Making a morphism expression into a wiring diagram and then back into a morphism expression __seems__ to be finding a normal form
+                    - But does it really always work? I don't know
+                    - $$\mathrm{roundtrip}(\Delta_{A \otimes B}) = (\Delta_A \otimes \Delta_B)\, ⨾\, (\mathrm{id}_A \otimes \sigma_{A,B} \otimes \mathrm{id}_B)$$
+                        - This is one of the axioms David and Brendan state for a supply of comonoids—interesting!
+        - ## Executable code
+            - It's convenient to specify the available functions as part of a finite presentation of a category
+            - `compile_expr` takes a morphism expression and translates it into Julia code, bottoming out at those generators
+            - We can also translate from some fragment of Julia syntax into a wiring diagram!
+            - Question: what about programs that aren't circuits? e.g. that have looping?
+                - In category theory, looping is often represented by traces (the ability to have traces)
+                - But I haven't done that yet.
+                - For now, these programs that you can do this with, don't have any control flow.
+    - # Applications
+        - ### Semantics of data science code
+            - Project at IBM Research AI and at Stanford
+            - Take code that's doing data analysis or machine learning, and extract a semantic representation, independent of the languages or libraries being used.
+                - Motivation is to be able to compare analyses that were conducted in different tech stacks on a kind of equal footing
+            - There's an ontology-based approach to this ("Data Science Ontology")
+            - Language-specific analyzer produces dataflow representation of a program
+            - Catlab.jl is used to do more transforms on the wiring diagram
+                - Question: what kind of transforms?
+                    - Basically, a monoidal functor.
+                    - I'm expanding some of the boxes
+        - ### Compositional assembly planning
+            - As a proxy for a realistic robotic assembly domain, we used LEGO assembly simulated in Minecraft
+            - Assembly planning was carried out partially by simplifying wiring diagrams in Catlab
+            - I think planning in general is an area that is very ripe for ACT
+        - ### Scientific model augmentation
+            - This group is interested in semantic representation and model transformation for scientific models, mostly epidemiology so far
+            - E.g. translating between agent-based and differential equation based models that represent similar assumptions
+    - # Future Directions
+        - Many opportunities for mathematical, algorithmic, and implementation work
+        - Computer algebra directions
+            - Declarative, rule-based rewriting for
+                - symbolic expressions
+                - wiring diagrams
+            - Solving word problems
+            - Calculating hom-sets
+            - GATs and beyond
+        - "Standard library" for ACT
+            - Linear algebra (some demos are a goal for 2020)
+                - Two different categories depending on which monoidal product you focus on:
+                    - $$\oplus$$: Graphical linear algebra ($$\mathsf{LinRel}$$, category of linear relations)
+                    - $$\otimes$$: Tensor networks and categorical quantum mechanics
+            - Knowledge representation
+                - Ologs and/or relational ologs
+            - Network theory: Markov processes, reaction nets, circuits, etc.
+                - Decorated cospans and/or structured cospans
+    - Resources
+        - https://github.com/epatters/Catlab.jl
+        - Julia language Slack #catlab
+        - evan (at) epatters dot org
+    - Q&A
+        - What happens when you have a second tensor structure, like in linear logic?
+            - This has been a problem for a long time, I don't know a good answer
+            - That would be a very practical thing for people to try to figure out what's a good way to handle those kind of situations
+        - What happens when you go from wiring diagram to expression to wiring diagram?
+            - You should always get the same wiring diagram back
+            - The vertex labels might have gotten switched, but up to graph isomorphism they should be the same
+        - Do you use port names or just indices?
+            - Right now it's just indices
+            - I was actually talking to David about this earlier today
+            - Sometimes it's nice to have names, so it might be nice to support both
+            - That being said, you could put names in there as part of arbitrary metadata, but it wouldn't be used in rendering or code generation or anything
+            - Both the wiring diagrams and the symbolic expressions are point-free, so all the variables disappear in either of those representations
+        - Could I add a rewrite like $$\sin^2 + \cos^2 = 1$$?
+            - In a presentation, it will allow you to write that, but it won't really do anything
+            - It would be nice to have some rewriting, but I don't want to reimplement Mathematica
+            - You could really spend years and years making good rewriting
+            - Maybe more like a proof assistant: users can do the rewrites if they do the work of showing where the apply?
+        - What does CatLab actually do in assembly planning?
+            - It's actually just providing data structures for the planning. The algorithms aren't built into CatLab; I'd like to see some growth in this area.
+            - At the very least right now we're using CatLab to __represent__ these plans
+            - And we're also using the functionality of going from wiring diagrams to expressions as part of the __scheduling__: which things do I want to do in parallel in a single time interval?
+            - The wiring diagram tells you what you could do in parallel without really saying that you __will__.
+            - This is one area where it's interesting to have different representations for morphisms; a more detailed representation can have an interesting interpretation
+        - If you want to do simulation—what would be the next step toward implementing parameters and stepping through a simulation?
+            - Minecraft is a discrete world, so for every time step, for each worker, I have to say what snap (if any) it performs.
+        - Is there a place in this work where category theory comes in (in any of the three applications) separate from wiring diagrams?
+            - In the semantic enrichment of code I think it's very natural to think of the process as a monoidal functor.
+            - You can always take something expressed categorically and compile away the category theory if you want to, but...
+            - It's not that CT is giving you a capability that you couldn't do without it, but what I hope for with CatLab is that certain processes appear in lots of different domains: a generic "planning and scheduling algorithm" could be used in lots of different domains that may not even look like scheduling
+            - I think it's not always the right question to ask "what did CT let you do that you couldn't do before?", it's more "how well did it help you understand and connect it to other domains?"
+        - What does it mean for the transformation of wiring diagrams to be functorial?
+            - You can take each of the individual boxes and interpret it with the functor, and then put the results back together
+            - Once you know this vocabulary, you can say in one sentence what it's doing ("monoidal functor")
+        - You mentioned categorical quantum circuits; have you looked at libraries like Cirque or Kisket for simulating quantum circuits?
+            - My goal with quantum would be to connect it to ITensor or Quantomatic

@@ -1,0 +1,136 @@
+- davidad's notes
+    - Bartosz teaching today. We're going to finally talk about "real programming", that is: recursion (which we've been avoiding so far, because it goes well with algebras, and we're getting to algebras today).
+    - # Recursion
+        - Recursion is one of the most powerful tools in our programming arsenal
+            - You have a big problem, and you want to decompose it into smaller problems
+            - Situation where applicable:
+                - If the subproblems are solved, then I know how to combine the solutions
+                - The subproblems have the same shape as the original problem
+            - This is like a miracle—but happens often
+        - A **recursive step**: assuming that somebody gave me the solutions to the subproblems, how do I combine them to solve the whole problem?
+        - Eventually we get to a "leaf": a problem that is so small that it can be solved immediately
+    - # Algebras
+        - Categorically, we would talk about $$F$$-algebras, algebras of an endofunctor, etc., but let's start with **just algebra**.
+            - Like $$2x^2 + 3x + 4$$.
+            - Two parts to algebra:
+                - How do we form expressions like these?
+                - How do we evaluate expressions like these?
+            - ## Recursive Expression Type
+                - A programmer would say: 
+                    - Let's split this!
+                    - At the top level there is a $$+$$, and something on the left, and something on the right.
+                    - We'll call this a node, and start a tree, where its two children are the expression on the left ($$2x^2$$) and the expression on the right ($$3x+4$$).
+                    - Eventually we will get to nodes like $$3$$ which are leaves of the tree, and have no subexpression. I need to have some meaning for $$x$$ as well.
+                - What I did here is recursion! Dividing the problem into smaller problems.
+                - In Haskell, this is a tree:
+                    - ```data Ex = Plus Ex Ex
+        | Times Ex Ex
+        | Const Double
+        | Var String```
+                        - This data type declaration is a sum type (coproduct) of four products ($$\mathrm{Ex}\times\mathrm{Ex} + \mathrm{Ex}\times\mathrm{Ex} + \mathrm{Double} + \mathrm{String}$$).
+                - Can we split this into a recursive part (induction step) and a non-recursive part?
+                    - ```data ExF a = Plus a a
+           | Times a a
+           | Const Double
+           | Var String```
+                        - Note: if you put this in the same file, the `Plus` will conflict
+                - What can we do with this `ExF`? We have to supply a type `a`.
+                    - If we supply `Void`, then we cannot construct `Plus` or `Times`, because they require values of type `Void` (which don't exist)
+                    - What about if we take `ExF (ExF Void)`? Now I can construct `Plus (Const 5) (Var "x")`, but then I'm stuck—I can't go to level 3.
+                    - If I want a 3-level tree, I will need `ExF (ExF (ExF Void))`.
+                    - Question: does this type contain only trees of depth 3, or only trees of depth __at most__ 3?
+                        - We can still have trees of lesser depth; you can check this yourself.
+                    - For our example, we can go up to depth `ExF (ExF (ExF (ExF Void)))` and define it, and that will work—until the next person comes along with an expression of depth 5.
+                - When we make a recursive type like {{alias:((z_9dKsbDf)) data Ex = Plus Ex Ex...}}, what this really means is __something like__ `ExF Void | ExF (ExF Void) | ExF (ExF (ExF Void)) | ...`
+                    - We cannot have an infinite sum type in Haskell, but we can make this precise as a **colimit**.
+                    - Question: Is that really the same as the recursive type? Couldn't I now have `Const 5` as an element of `ExF Void` and a separate `Const 5` as an element of `ExF (ExF Void)`, when really those should be identical?
+                        - Yes, if we used a coproduct, there would be two ways of making a `Const`, and that's why we need a colimit rather than just a coproduct: we can make arrows between this, and the colimit will have to treat these as identical.
+            - ## Recursive Evaluation
+                - When we're evaluating `Plus x y`, we will probably want to first evaluate `x` and `y` separately, and then add them. That's the recursive part.
+                - We need to decide what the type is that we're going to evaluate expressions into (String, Double, etc.)
+                    - We could evaluate into Double, evaluating `Var "x"` as 2, and doing standard addition and multiplication...
+                    - But we could also have an evaluator that evaluates this expression to a String, for example evaluating `Const 4` as `"4.0"`, for `Times` evaluating both sides to strings and concatenating them with a `"*"` in the middle, for `Plus` with a `"+"` in the middle, etc.
+                - What do we need in order to define a recursive evaluator?
+                    - We only need to handle **one step**!
+                    - We suppose (like an induction assumption) that everything deeper than one level of `ExF` has already been recursively evaluated.
+                    - The type we need to implement, in order to ultimately get `Ex -> Double`, is `ExF Double -> Double`
+                    - Who exactly is evaluating the deeper levels for me?
+                        - Well, I will give this one-level evaluator to a sort of machine that does the recursion for me.
+                        - Such machine is called a **catamorphism**
+                - Question: why is `ExF` a functor?
+                    - Given an $$f : a \rightarrow b$$, we can just apply it to both sides of `Plus` or `Times` (and do nothing to `Var` or `Const`).
+                    - You might think that a Functor is a linear thing; that it can only apply its given function once. No—"it can apply to any power"—consider that $$\mathrm{List}$$ is a functor.
+    - Brendan taking over.
+        - The main idea of recursive data types: __given__ **endofunctor**, __get__ **type**
+        - Moreover, along with this recursive data type, you get this mechanical way to construct recursive functions __out__ of that data type.
+            - Bartosz said these are called catamorphisms, but I'll just use the word evaluator.
+        - How do we make this precise in category theory?
+        - # $$F$$-Algebras
+            - Definition. Given a functor $$F : \mathcal{C} \rightarrow \mathcal{C}$$, an $$F$$**-algebra** is:
+                - An object $$X \in \mathrm{Ob}\,\mathcal{C}$$ called the "carrier"
+                - A morphism $$FX \xrightarrow{a} X$$ called the "structure map"
+                    - We think of this as telling us how to evaluate/reduce terms
+            - Example: `eval :: ExF Double -> Double`
+                - Here `ExF` is $$F$$ and `Double` is $$X$$ (the carrier) and `eval` is the structure map
+            - Question: How do we produce a recursive data type in Haskell?
+                - We essentially are specifying this simpler thing, an endofunctor, and extracting out the recursive type "for free"
+            - Question: Isn't there always an algebra for the carrier $$1$$?
+                - Yes, there's a unique $$F$$-algebra on the carrier $$1$$ for any $$F$$ (assuming $$\mathcal{C}$$ has a terminal object).
+                - As far as I know, it isn't a very important one.
+            - Question: is there a structure map for every object?
+                - No. This definition is a little surprising because it's much smaller than you might expect. It's just one morphism on one carrier. There's no coherence conditions or anything, it's not like a natural transformation.
+            - Definition: A morphism of $$F$$-algebras $$(X,a)\rightarrow(Y,b)$$ is
+                - a morphism $$f : X \rightarrow Y$$ in $$\mathcal{C}$$, such that
+                - $$\left[FX \xrightarrow{a} X \xrightarrow{f} Y\right] = \left[FX \xrightarrow{Ff} FY \xrightarrow{b} Y\right]$$
+            - The idea is that whether you do substitution first or evaluation first doesn't matter, you end up with the same $$Y$$.
+            - Fact: $$F$$-algebras form a category!
+                - We need to fill in:
+                    - composition?
+                    - id?
+                    - unitality/associativity?
+                - Question: How does the square "$$\left[FX \xrightarrow{a} X \xrightarrow{f} Y\right] = \left[FX \xrightarrow{Ff} FY \xrightarrow{b} Y\right]$$" relate to the idea of lifting?
+                    - It does seem reminiscent of some other things we've been talking about, like the idea of a functor or the idea of naturality.
+                    - What we do see in that square is $$Ff$$, the lifting of $$f : X \rightarrow Y$$ by $$F$$ to $$f : FX \rightarrow FY$$.
+                    - But the relationship between $$X$$ and $$FX$$, witnessed by the structure map, is
+                        - only even possible due to $$F$$ being an endofunctor (so that $$FX$$ is in the same category as $$X$$)
+                        - even for endofunctors, not always present
+                - Composition of morphisms of $$F$$-algebras: just composition of morphisms in $$\mathcal{C}$$
+                    - It's possible to work through that and prove that the identities and laws are also inherited from $$\mathcal{C}$$
+            - Example: $$\mathrm{List}\left[\mathrm{Int}\right]$$
+                - In Haskell:
+```data F a = Nil | Cons Int a
+  deriving Functor```
+                - To be more precise and categorical,
+                    - We're in an arbitrary category $$\mathcal{C}$$ that supports this kind of structure
+                        - Namely:
+                            - An object $$\mathrm{Int}$$
+                            - Finite products
+                            - Finite coproducts
+                    - $$F : \mathcal{C} \rightarrow \mathcal{C} := x \mapsto 1 + \mathrm{Int} \times X$$
+                        - Where $$1$$ is a terminal object (nullary product)
+                    - What's the action on morphisms?
+                        - $$f \mapsto \mathrm{id}_1 + \mathrm{id}_\mathrm{Int} \times f$$
+                        - (Since coproduct and product are functors, their actions on objects extend to morphisms)
+                    - Given this structure (the endofunctor $$F$$), how do we extract an important type?
+                        - It's the **initial object** of the **category of F-algebras**
+                        - also known as an **initial algebra**
+                - ## Initial Algebra
+                    - Given $$F$$, an initial algebra for $$F$$ explicitly is
+                        - an $$F$$-algebra $$FA \xrightarrow{\mathrm{in}} A$$
+                        - such that $$\forall FX \xrightarrow{a} X$$ there exists a unique $$f: A \rightarrow X$$,
+                            - such that $$\left[FA \xrightarrow{\mathrm{in}} A \xrightarrow{f} X\right] = \left[FA \xrightarrow{Ff} FX \xrightarrow{a} X\right]$$
+                    - Teaser for next time: this initial algebra $$FA \xrightarrow{\mathrm{in}} A$$ is actually an isomorphism!
+                        - The initial algebra for $$F$$ is $$\mathrm{List}\left[\mathrm{Int}\right]$$
+                        - This is just a list of integers.
+                            - It could be the empty list $$[]$$, it could be $$[5,7,3]$$, etc.
+                        - What's the structure map $$\mathrm{FListInt} : 1 + \mathrm{Int} \times \mathrm{ListInt} \rightarrow \mathrm{List}\left[\mathrm{Int}\right]$$?
+                            - It maps $$\ast : 1 \mapsto []$$ and $$(i, x) \mapsto [i]{++}x$$
+                        - Let's consider another $$F$$-algebra.
+                            - The carrier is just $$\mathrm{Int}$$
+                            - The structure map from $$1 + \mathrm{Int} \times \mathrm{Int} \xrightarrow{a} \mathrm{Int}$$ maps $$\ast \mapsto 0$$ and $$(m,n) \mapsto m + n$$
+                        - Since this is another algebra, we get for free a unique map in $$F\mathrm{Alg}$$ from the initial algebra to this algebra.
+                            - This is called a **catamorphism**, or __the__ catamorphism of $$a$$, $$\mathrm{cata}_a$$.
+                        - Question to ponder for next time:
+                            - We got for free this morphism from $$\mathrm{List}[\mathrm{Int}] \rightarrow \mathrm{Int}$$...
+                            - What is it?
+                            - We'll see next time that this is a powerful way of constructing morphisms.

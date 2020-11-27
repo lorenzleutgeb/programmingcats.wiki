@@ -1,0 +1,77 @@
+- davidad's notes
+    - Bartosz teaching today. May introduce some Haskell, but need to build up more theory first.
+    - ## $$\lambda$$-calculus
+        - What Brendan introduced was "untyped"
+            - Everything is a function
+        - There's also an equivalent model, Turing machines
+        - The problem with untyped $$\lambda$$-calculus and Turing machines is that no one wants to write programs in these languages
+            - Everything is a function, therefore, you can apply anything to anything, and there is no error reporting.
+            - Any syntactically valid program is "correct" in the sense that the evaluator will not complain about it.
+            - It may get stuck, or run forever, but if it doesn't produce the result you wanted, there will be no help
+            - Imagine trying to debug a $$\lambda$$-term!
+        - Nevertheless, from a theoretical point of view, it's great.
+        - **Church encoding**: in untyped $$\lambda$$-calculus, you can encode booleans and numbers (Church numerals), and arithmetic. It's Turing-complete, so you can actually write "a Tetris game" in $$\lambda$$-calculus.
+            - Comment: needs IO
+        - ### Simply-typed $$\lambda$$-calculus
+            - How about if we extend $$\lambda$$-calculus with natural numbers? Booleans? Characters? Strings? Integers?
+                - What if we apply `5` to `if`? Does that make sense? Probably not!
+                - So here's a new rule: you cannot apply an integer to anything.
+                - Breaks this beautiful picture that you can apply anything to anything; now you start to have programs that are incorrect.
+                - Now we have functions that act on particular types and not others: so not everything is composable with other things.
+            - What does this remind you of? A __category__!
+                - You cannot compose any two morphisms. The morphisms that you compose have to be **composable**, meaning the target of one is the source of the other.
+            - Now you can write a compiler which will complain about some programs, and this helps you write correct programs.
+            - Now we have this famous category $$\mathsf{Type}$$, **the category of types and functions**.
+    - ## Haskell
+        - Every variable has a type, but if you don't specify it, the compiler will figure it out for you: **type inference**
+        - For us, at least in the beginning, let's stick to providing types for everything.
+        - ```x :: Int ;
+x = 42```
+        - ### Hask is not a category / partial functions
+            - Haskell has unrestricted recursion, so functions may not terminate
+            - Maybe we should ban recursion? But then you can't even write your favorite factorial
+            - Compromise is well-founded recursion: provable termination. Fibonacci, factorial, etc. terminate.
+            - There are languages called "total languages" such as part of Idris, Coq. But Haskell doesn't have a total part.
+            - Unfortunately there's this theorem that we cannot algorithmically decide whether a function terminates or not.
+                - Diagonal argument; every time you give me a candidate, I'll give a counterexample
+            - Another theorem says that if you want a Turing-complete language (every halting Turing machine can be simulated in this language), then you cannot ban infinite recursion.
+            - So you have to allow partial functions: when it terminates, it yields a result, but there's no guarantee that it will terminate
+            - Question: How important is Turing-completeness?
+                - Idris starts as a language that's not Turing-complete
+                - But there are useful programs, like servers, that should not terminate.
+                - There's a special way to handle this in Idris; [[gas]].
+            - Question: Coq allows you to provide proofs of termination...
+                - Yes, there are some languages in which, even though the compiler cannot prove termination, the __programmer__ can write a proof, which is a data type that can be passed "here's the proof that I terminate" and so on. 
+                - A theorem prover like Coq can actually check the proof is correct. 
+                - But it's not very practical in general.
+                - Definitely not in Haskell where proofs are not first-class.
+            - So this is why we're going to live with partial functions. There are even partial functions in the standard library:
+                - `head []` throws an exception!
+            - We'll be from now on ignoring this problem! In programming this is a standard procedure: ignore problems.
+        - ### Let's pretend Hask is a category
+            - Composition takes two functions and produces a third function.
+            - So what type is `compose`?
+                - ```compose :: ( a -> b , b -> c ) -> (a -> c);
+compose (f,g) x = g (f x)```
+            - Could write with lambdas:
+                - ```compose :: ( a -> b , b -> c ) -> (a -> c);
+compose = \ (f,g) -> \x -> g (f x)```
+            - Implicitly universally quantifying type variables (lowercase types)
+    - ## Functors
+        - You're not supposed to look inside the dots of objects.
+        - We should not be talking about the internals of categories, or at least try to come up with a language in which we don't have to
+        - Instead we talk about mappings between categories!
+        - Such a mapping should:
+            - map objects to objects
+            - map arrows to arrows
+            - We also want it to preserve the structure of a category!
+            - Slogan: A functor is a **structure-preserving mapping between categories**.
+        - $$F (f : a \rightarrow b) : F a \rightarrow F b$$
+        - I can compose composable arrows after mapping by F: $$F(f : a \rightarrow b) ⨾ F(g : b \rightarrow c) : Fa \rightarrow Fc$$
+        - This better be the same as composing before mapping: $$F(f⨾g) = Ff ⨾ Fg$$
+        - And finally identity: $$F (\text{id}_a) = \text{id}_{Fa}$$
+        - A functor takes shapes in one category and transform them into shapes in another category.
+            - It can shrink them (map multiple things into one)
+            - But in general, they kind of preserve the shapes
+            - We'll see examples of preserving and shrinking in many different ways
+            - This is what we were talking about with "generalized elements of a 'shape'": this is much closer to that picture than what we had with sets.

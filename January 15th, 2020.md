@@ -1,0 +1,93 @@
+- davidad's notes
+    - Brendan teaching today. Lecture is entitled "Universal Constructions 1".
+    - Using the metaphor of this pseudo-category $$\mathsf{Hask}$$ as an example of a category, we're going to start working within the language, using category theory to construct new types.
+    - We're going to see a unification of concepts that seem on the outset very different; the power of the category-theoretic viewpoint will be expressed in the way these become the same.
+    - ## Terminal Object
+        - Here's a picture of a small part of the category of sets.
+            - Category theory can't see the sets from which this category was constructed; all the sets are just seen as dots.
+            - How can we recover certain very special sets, like the singleton set, the essence of an element?
+            - It has this property that if you look at the arrows into this dot, from any other dot, there is exactly one. 
+        - Definition: a **terminal object** in a category $$\mathcal{C}$$ is an object $$T : \mathrm{Ob}\,\mathcal{C}$$ such that $$\forall c \in \mathrm{Ob}\,\mathcal{C}\; \exists! a : \mathcal{C}(c, T)$$
+        - Terminal objects in $$\mathsf{Set}$$ are singleton sets. 
+            - It's easy to see that there is only one function $$f : X \rightarrow \{\ast\}$$ for any set $$X$$.
+            - Question: why couldn't there be more than one?
+                - Because functions have to be total, there are no choices to make; it's value at every $$x : X$$ must be $$\ast$$.
+        - The terminal object in the category of Boolean truth values $$\mathbb{B}:=\boxed{F \cdot\rightarrow\cdot T}$$ is True ($$T$$).
+        - In a finite category where objects are natural numbers and arrows represent dividing-into, the terminal object (if it exists) is the least common multiple of all objects.
+            - Question: is there a __unique__ way that 1 divides 30?
+                - That's more a question about the definition of the category. We mean to refer to the version of the category where if $$m$$ is a divisor $$n$$ in any way, there's only one arrow $$m \rightarrow n$$.
+        - ### Terminal Object in Haskell
+            - ```data Terminal = MkTerm```
+            - To demonstrate this, I need to show a function from any type to this type:
+                - ```bang :: a -> Terminal
+bang x = MkTerm```
+            - This type is important enough that it's defined in the language itself: in the standard library it's given the name `()` (pronounced "unit"):
+                - ```data () = ()```
+                - We can think of this as an "empty tuple" (a length-0 tuple).
+            - Question: I could define this with a bunch of different names—would they all be "the terminal object"?
+                - Answer: I'm being a bit lazy in my language with universal constructions; I say "**a** terminal object" but the next moment, I act as if there's only one.
+                - It's an interesting exercise to prove that all terminal objects are isomorphic, and then that all universal constructions are isomorphic, but we'll leave that for homework.
+    - ## Initial Object
+        - Definition:
+            - An initial object in $$\mathcal{C}$$ is an object $$I$$ such that $$\forall c \in \mathrm{Ob}\,\mathcal{C}\; \exists! a : I \rightarrow c$$
+        - In the category of booleans $$\mathbb{B}$$, the initial object is false ($$F$$)
+        - In the category of divisibility, the initial object is the number $$1$$.
+            - Question: wouldn't each prime be initial? Or no, because 1 divides each
+                - Right. If we removed 1, then the initial object wouldn't exist—note that universal constructions may not always exist in an arbitrary category.
+        - Question: could the initial and terminal objects ever be the same?
+            - A good example would be the category of vector spaces, where both are the zero-dimensional vector space.
+            - This doesn't tend to happen in programming, but it is related to linear logic somehow, which is related to resource-aware type systems, so maybe... that's an active research topic.
+        - In Haskell:
+            - ```data Void```
+            - Unique function out of it:
+                - ```absurd :: Void -> a
+absurd x = absurd x```
+            - Question: Is `Void` like `None` in other languages? How does it differ from `Nothing`?
+                - `None` in other languages is more like `Nothing`.
+                - Most languages don't have anything like this `Void`.
+                - `Void` is sort of like "the type of a type error".
+                - It's not obvious how this is useful, but maybe when we talk about continuation-passing style it will come up.
+    - ## Products
+        - Motivation: Cartesian product in $$\mathsf{Set}$$ (set of pairs).
+        - What's really important about the set of pairs is that there are functions $$\pi_1 : A \times B \rightarrow A$$ and $$\pi_2 : A \times B \rightarrow B$$ that recover the left and right element of each pair.
+        - And furthermore, choosing an element of $$A$$ and an element of $$B$$ picks out a unique element of $$A \times B$$ that projects out to those elements.
+        - To generalize slightly, $$\forall c : \mathrm{Ob}\,\mathsf{Set},\; \mathsf{Set}(c, A) \times \mathsf{Set}(c, B) \simeq \mathsf{Set}(c, A \times B)$$
+            - forward direction of that iso: $$(f, g) \mapsto h := \lambda x. (f(x), g(x))$$
+            - backward: $$h \mapsto (h⨾ \pi_1, h⨾ \pi_2)$$
+        - Definition in a general category $$\mathcal{C}$$
+            - Given $$a, b \in \mathrm{Ob}\, \mathcal{C}$$, a product $$a \times b$$ is an object of $$\mathcal{C}$$,
+                -  with projections $$a \xleftarrow{\pi_1} a \times b \xrightarrow{\pi_2} b$$ such that,
+                - $$\forall (a \xleftarrow{f} c \xrightarrow{g} b)$$,
+                - $$\exists! c \xrightarrow{(f,g)} a \times b$$,
+                - $$(f,g)⨾ \pi_1 = f$$, and $$(f,g)⨾ \pi_2 = g$$
+        - ### Products in Haskell
+            - (Bartosz teaching now.)
+            - Type definition:
+```data Pair a b = MkPair a b```
+            - We define $$\pi_1$$ with the name `fst`:
+                - ```fst :: Pair a b -> a
+fst (MkPair x y) = x```
+            - Similarly, we define $$\pi_2$$ with the name `snd`:
+                - ```snd :: Pair a b -> b
+snd (MkPair x y) = y```
+            - Finally, how to we find the `h :: c -> Pair a b` for any `f :: c -> a` and `g :: c -> b`?
+                - ```tuple :: ((c -> a), (c -> b)) -> (c -> Pair a b)
+tuple (f, g) = \c -> MkPair (f c) (g c)```
+                - And this is supposed to be an isomorphism —how do we invert it?
+                - ```untuple :: (c -> Pair a b) -> ((c -> a), (c -> b))
+untuple h = (fst . h, snd . h)```
+            - We also claim this is a kind of Functor. The equivalent of `fmap` here is called `bimap`:
+                - ```bimap :: ((a -> a'), (b -> b')) -> (Pair a b -> Pair a' b')```
+                - Instead of starting to implement this, I'm going to make a diagram.
+                - Any time someone tells you to define a function whose result is a pair, we should be able to use `tuple`.
+                - Here I'm defining a mapping into `Pair a' b'`, which has `fst` and `snd` the two projections into `a'` and `b'`. I want to define a mapping __from__ `Pair a b`.
+                - In order to define this mapping, using `tuple`, I can split the problem into two simpler problems, of defining the map from `Pair a b` to `a'`, and from `Pair a b` to `b'`.
+                - So, how to define the function from `Pair a b -> a'`? I will have to use `f : a -> a'`, but how do I get to `a`? `fst`! And we use `g` after `snd`.
+                - So bimap will be
+```bimap (f, g) = tuple ((f . fst), (g . snd))```
+                - This is nice, a very fast way! Read the diagram and write it down, and you have __code__! From category theory!
+            - For homework, I want you to write several other functions that are mapping into product (`Pair`). Note that `(a,b)` is really the same type as `Pair a b`
+                - `swap :: Pair a b -> Pair b a`
+                - `lunit :: a -> Pair () a`
+                - `runit :: a -> Pair a ()`
+                - `assoc :: (a,(b,c)) -> ((a,b),c)`

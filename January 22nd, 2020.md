@@ -1,0 +1,5 @@
+- davidad's notes
+    - David teaching today
+    - To review, last time we defined $$F$$-algebras...but what we didn't define was coalgebras.
+    - ## Coalgebra
+        - An $$F$$-coalgebra is an object $$c \in \mathrm{Ob}\,\mathcal{C}$$ and 

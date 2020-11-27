@@ -1,0 +1,106 @@
+- davidad's notes
+    - Bartosz teaching today.
+    - # Profunctors
+        - ```class Profunctor p where
+  dimap :: (a' -> a) -> (b -> b') -> (p a b -> p a' b')```
+        - Contravariant in $$a$$ (the normal direction is $$a \rightarrow a'$$), while covariant in $$b$$
+        - Many ways of thinking of profunctors
+            - Like matrices
+                - The rows and columns are labeled by objects in the category
+                - The profunctor maps pairs of objects (cells of the matrix) to sets
+                - But the values of the profunctor on the diagonal of this matrix (i.e. all sets of the form `p a a`) strongly influence the values of `p` __off__ the diagonal (i.e. all `p a b`).
+                    - As long as there is a morphism `f : a -> b`, we can always map from `p a a` to `p a b` via $$p(\mathrm{id}_a, f)$$
+                    - At the same time, we can lift on the other side, $$p(f, id_b)$$, which will map from `p b b` to `p a b`.
+                    - So we have mappings from either `p a a` or `p b b` into `p a b` (as long as there is a morphism $$f : a \rightarrow b$$
+                    - This doesn't mean the diagonal elements __determine__ everything else, but there is a strong coherence requirement.
+        - ## Ends
+            - I want to take a sort of product of all sets `p a a`, something like `forall a. p a a`.
+                - While a product is a terminal cone/span, here we're going to generalize to something called a **wedge**.
+                - A wedge is
+                    - an object $$X$$
+                    - a family $$\alpha$$ of (potentially infinitely many) maps, $$\forall a : \mathrm{Ob}\,\mathcal{C}, \alpha_a : X \rightarrow p(a,a)$$
+                    - satisfying the wedge condition: $$\alpha_a ⨾ p(\mathrm{id}_a,f) = \alpha_b ⨾ p(f, \mathrm{id}_b)$$
+                        - Also known as (a special case of) **dinaturality**
+                - Wedges form a category: a morphism is a morphism from $$X \rightarrow X'$$ that makes infinitely many triangles commute
+                - A terminal object in the category of wedges is called an **end** of the profunctor $$p$$, written $$\int_a p(a,a)$$
+                    - In particular, it is an object $$X$$ which can be projected via $$\pi_a : X \rightarrow p(a,a)$$ for any $$a$$ satisfying a universal property
+            - ### In Haskell
+                - ```type End p = End(forall a. p a a)```
+                - Normally, it seems a totally impossible task to list the element of `p a a` for all of the infinitely many types `a`, unless there is some kind of formula.
+                - The only kind of formula that we have is a function! So this is usually instantiated by some kind of polymorphic function.
+                - In Haskell, profunctors are usually function types, possibly with some functors involved.
+                    - For example, for any two functors `f` and `g`, `p a b = f a -> g b` is a profunctor.
+                    - So the end of this profunctor is `forall a. f a -> g a`
+                        - This is the diagonal (`p a a` for every `a`)
+                        - In particular, these are **natural transformations from f to g**.
+                        - In mathematical notation, $$[\mathsf{Hask},\mathsf{Hask}](f,g) \simeq \int_a f a \rightarrow g a$$
+                - In Haskell, `forall` is really just like a product.
+                    - What about the wedge condition?
+                        - We have no way to express it.
+                        - Is this like:
+                            - Monad laws, where we cheat and pretend or prove on the side on paper?
+                            - Or naturality, where there is a Theorem for Free that parametric polymorphism guarantees it?
+                        - It turns out that the wedge condition __is__ guaranteed by parametric polymorphism.
+            - $$\mathsf{Set}\left(x, \int_a p(a,a) \right) \simeq \int_a \mathsf{Set}(x, p(a,a))$$
+                - This is __not__ a natural transformation, but is dinatural
+                - This is sometimes called **continuity** of the hom-functor $$\mathsf{Set}(\cdot,\cdot)$$
+                    - Continuity means __commuting with limits__
+        - ## Coends
+            - A **cowedge** is
+                - an object $$X$$
+                - a family of maps $$\forall a : \mathrm{Ob}\,\mathcal{C}, \alpha_a : p(a,a) \rightarrow X$$
+                - satisfying the **cowedge condition**: $$p(\mathrm{id}, g) ⨾ \alpha_a = p(g, \mathrm{id}) ⨾ \alpha_b$$
+            - A universal cowedge is a **coend**
+            - Notation for coends differs from end only by the position of the index: subscript means end, superscript means coend: $$\int^a p(a,a)$$
+            - $$\mathsf{Set}(\int^a p(a,a), x) \simeq \int_a \mathsf{Set}(p(a,a), x)$$
+                - This is not a trivial dualization: now a coend becomes an end
+                - A map out of a coend is a map for __every__ component
+                - Question: This is like $$2^(3 + 5) = 2^3 \times 2^5$$?
+                    - Yes!
+                    - A coend is like a $$\Sigma$$, an end is like a $$\Pi$$
+            - ### In Haskell
+                - It's tricky because we don't have existential types directly; we have to encode them indirectly.
+                - ```data Coend p = forall a. Coend(p a a)```
+                - I have infinitely many possible ways to **construct** a coend, but once I choose, I need only one.
+                - ### GADTs
+                    - Really a very nice way of defining data types, by explicitly stating what the constructor does.
+                    - ```data Coend p where
+  Coend :: p a a -> Coend p```
+                    - If there's a type variable mentioned in the data constructor that's not mentioned in the type constructor, then it works like an existential.
+                        - Question: Is it really just still universally quantified, and behaving existentially because of contravariance?
+                            - Yes, the constructor has a universal quantification on `a`, and when a universally quantified variable appears in negative/contravariant position (to the left of an arrow), it behaves like an existential.
+                - Coends are very easy to construct, but if someone gives you a coend, in order to do anything with it, you have to provide infinitely many functions to case-analyze it.
+        - ## Composition of Profunctors
+            - Profunctors can be seen as generalizing relations.
+                - In general, a profunctor goes from some $$\mathcal{C}^\mathrm{op} \times \mathcal{D} \rightarrow \mathsf{Set}$$
+                - It's a kind of connection between objects of $$\mathcal{C}$$ and objects of $$\mathcal{D}$$.
+                - For some such pairs of objects $$(c,d)$$, the set $$p(c,d)$$ may well be an __empty set__.
+                    - That means that $$c$$ and $$d$$ are not related, at all.
+                - If the set $$p(c',d')$$ is non-empty, then that means these two objects $$c'$$ and $$d'$$ are related.
+                - Normally a relation would only give you a boolean, yes/no answer: these things are either related or not.
+                - A profunctor is more sophisticated: if the objects aren't related I'll still just give you a no, but if they __are__ related, I'll show you how many different proofs there are.
+                    - A profunctor is like a proof-relevant relation.
+            - We know how to compose relations. If we have a relation $$P$$ from $$C$$ to $$D$$, and another relation $$Q$$ from $$D$$ to $$E$$,
+                - How do we know if $$c$$ is related to $$e$$ by $$P ⨾ Q$$?
+                - Well, they're related if we can find an object $$d$$ in the middle, such that $$c$$ related to $$d$$ by $$P$$ and $$d$$ relates to $$e$$ by $$Q$$.
+                - This is an existential question: does such an object $$d$$ exist?
+                - So this can be translated—we know what existential types are: they are coends.
+            - If we have two profunctors, $$P$$ and $$Q$$, here is how we compose them:
+                - $$(p ⨾ q)(c,e) := \int^d p(c,d) \times q(d,e)$$
+                - The proofs of the composite relation/profunctor are __pairs of proofs__ from $$p$$ and $$q$$, which is just a __product__.
+            - Now, of course you must be thinking, "if we can compose things, what does that mean?" There must be some kind of category hiding there!
+                - First question: what would the identity be?
+                    - It would have to be a profunctor that goes from __any__ category $$\mathcal{C}$$ to itself.
+                    - Is there a profunctor that is defined on every single category?
+                        - Well, there's $$\mathrm{Hom}$$!
+                    - is $$\mathrm{Hom}$$ an identity? Spoiler: it is. Because of the Yoneda Lemma.
+                    - Let's write Yoneda in this form: $$\int_x \mathsf{Set}\left(\mathcal{C}\left(a, x\right), F x \right) \simeq F a$$
+                        - This is the covariant version of the Yoneda lemma.
+                    - What we want to show is $$\int^x F a \times \mathcal{C}(a, x) \simeq F x$$
+                    - The way to prove this is to use continuity of $$\mathsf{Set}$$!
+                        - For an arbitrary set $$S$$, we have $$\mathsf{Set}(\int^x F x \times \mathcal{C}(a,x), S) \simeq \int_x \mathsf{Set}(F x \times \mathcal{C}(a,x), S)$$
+                        - $$\simeq \int_x \mathsf{Set}(\mathcal{C}(a,x), Fa \rightarrow S)$$
+                        - Now I can use the Yoneda!
+                        - $$\simeq \mathsf{Set}(Fx, S)$$
+                        - Because the mappings out are equal, $$F a \times \mathcal{C}(a, x) \simeq F x$$
+                - So there is **almost** a category of profunctors, but the laws are only up to isomorphism, so it is our first **bicategory**—a good place to close!

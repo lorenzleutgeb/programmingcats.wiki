@@ -1,0 +1,114 @@
+- davidad's notes
+    - Bartosz teaching today. We are going to talk about adjunctions, which requires first refreshing the concept of natural transformations.
+    - ## Natural Transformations
+        - Consider the arrow category $$2 := \boxed{\cdot \rightarrow\cdot}$$
+            - And functors from $$2 \rightarrow \mathcal{C}$$
+            - There are many ways to find an arrow in $$\mathcal{C}$$
+            - Very often this second category $$\mathcal{C}$$ will be $$\mathsf{Set}$$
+        - The source category is a sort of "blueprint"; suppose it is a blueprint for an "animal with four things sticking out".
+            - We might have one functor from this into $$\mathsf{Set}$$ that looks like a human, and one that looks like a dog.
+            - What would it mean to have a mapping between these two models?
+                - For instance, the "head" in the blueprint would be mapped by the two functors $$F, G : \mathrm{Animal} \rightarrow \mathsf{Set}$$ to a human head and the head of a dog.
+                - But the functor also works on morphisms: there's some kind of relation between head and hand. Under one functor this is mapped to the relation between a person's head and hand, and under the other the relation between a dog's head and his paw.
+                - If we want to have a connection, a mapping, between these two models, then first of all we have to find a morphism in the target category between the head under $$F$$ and the head under $$G$$.
+                    - If we call the archetypical head in $$\mathrm{Animal}$$ by the name $$a$$, this would be a morphism in $$\mathsf{Set}(Fa,Ga)$$
+        - A natural transformation $$\alpha : F \Rightarrow G : \mathrm{Src} \rightarrow \mathcal{C}$$ is made up of **components**. For every object $$a$$ in the source category, there is a component $$\alpha_a$$ which is a morphism $$\mathcal{C}(Fa,Ga)$$.
+        - ### Naturality
+            - All of the following are morphisms in the second category, $$\mathcal{C}$$:
+                - $$Ff : Fa \rightarrow Fb$$
+                - $$Gf : Ga \rightarrow Gb$$
+                - $$\alpha_a : Fa \rightarrow Ga$$
+                - $$\alpha_b : Fb \rightarrow Gb$$
+            - A condition which must be satisfied by a natural transformation, called **naturality**, is that $$Ff\, ⨾\, \alpha_b = \alpha_a\, ⨾\, Gf$$
+        - ### Natural Transformations in Haskell
+            - ```type Nat f g = forall a. f a -> g a```
+            - Programming intuition
+                - In Haskell, when you have a type constructor, the value you get will remember how it was constructed.
+                    - There is no mutation, so it holds this value forever.
+                    - You can determine the constructor using pattern-matching.
+                - In this way, an endofunctor is like a container.
+                    - You put some stuff in when you construct it, and it stays there.
+                    - It's like a refrigerator, keeping it fresh.
+                    - In an imperative language, stuff will spoil, because it can mutate, but in a functional language, it always stays fresh: just as it was constructed.
+                - To have two functors, then, means to have two different ways of packing stuff into a container.
+                    - Like a crate of apples and a sack or oranges.
+                    - One way to deal with these containers is to use `fmap`: I'm going to take each apple in my crate of apples and transform them in a certain way.
+                    - This changes the contents of a container while keeping the shape the same.
+                - A natural transformation is an orthogonal thing, which repacks the crate of apples into a sack, but without looking at any of the objects—only changing the shape, while keeping the contents the same.
+                    - Naturality says that if I repackage the crate of apples into a sack and then turn them into oranges, I should get the same thing as if I turn the apples into oranges in their crate and then repackage them into a sack.
+                - There is parametric polymorphism in Haskell, meaning that there's a single formula that should work for all types. A polymorphic function cannot add 1 to the entries of a list, because some types do not support adding, so it is not really "`forall`" types.
+            - Naturality from parametric polymorphism is called a **Theorem for Free**.
+                - Add'l reference: "when Parametricity implies Naturality" by Uday Reddy [(pdf)](https://www.cs.bham.ac.uk/~udr/notes/naturality.pdf)
+            - Example: head of a list
+                - ```head :: [a] -> a```
+                - What happens when the list is empty?
+                    - "The head will explode!"
+                    - Your function will terminate with an error.
+                    - This is a bad thing.
+                    - But for performance reasons it's useful.
+                - Let's say we want to implement "safe head". ```head : [a] -> Maybe a```
+                    - The idea is that if the list if empty, then we'll return `Nothing`. Now it's a total function!
+                    - This is really a natural transformation between two functors.
+                        - $$\mathrm{List}$$ is a functor, and $$\mathrm{Maybe}$$ is a functor (as we've seen).
+                    - If you know how to pattern-match on a list, you can implement this. Exercise.
+                - Question: how does this relate to the earlier picture of natural transformation?
+                    - For one thing, we don't have two categories in Haskell. Functors are always endofunctors $$\mathsf{Hask} \rightarrow \mathsf{Hask}$$.
+                    - In our earlier picture, we would set $$F = \mathrm{List}$$ and $$g = \mathrm{Maybe}$$.
+                    - $$\alpha_a$$ would correspond to the instantiation of `safe_head` on type `a`
+                - Question: how is an endofunctor different from a morphism, if it's operating within the same category?
+                    - If you look at $$\mathsf{Set}$$,
+                        - an endofunctor would, given any set, return another set; 
+                        - a morphism would have a specific domain and a specific codomain, and map elements in the domain to elements in the codomain.
+                    - This is why it's kind of easier to imagine two categories; it removes the confusion that the mapping arrows from $$a \mapsto Fa$$ could possibly be morphisms
+            - Is there an identity natural transformation?
+                - Sure! Every component is just the identity morphisms: given $$a$$, then $$\mathrm{id}_{F a} : F a \rightarrow F a$$
+            - So functors between any two categories $$\mathcal{C}$$ and $$\mathcal{D}$$ form their own category! This is known as a **functor category**.
+                - Functors $$F,G : \mathcal{C} \rightarrow \mathcal{D}$$ form the objects of this category, and natural transformations $$\alpha : F \Rightarrow G$$ are the morphisms.
+    - (Switching over to Brendan teaching.)
+    - ### Currying
+        - $$\mathrm{curry} : \left( \left(a , b\right) \rightarrow c\right) \rightarrow \left(a \rightarrow \left( b \rightarrow c \right) \right)$$, and its inverse, $$\mathrm{uncurry}$$
+        - Why is this called currying? There was this logician Haskell Curry, whom Haskell is named after—and currying is also named after him. So it's really not a coincidence that currying is a big deal in Haskell.
+        - Curry's observation: if you're in a world that allows currying, you really have enough structure to interpret the $$\lambda$$-calculus.
+        - Say we have a category $$\mathcal{C}$$ which supports this kind of structure (products of objects and exponential objects).
+        - Then we have $$\mathcal{C}(a\times b, c) \cong \mathcal{C}(a, c^b)$$.
+        - We can view $$a \times \boxed{\cdot}$$ as a functor that maps $$x \mapsto a \times x$$, and $$c^{\boxed{\cdot}}$$ as a functor that maps $$x \mapsto c^x$$
+    - ## Adjunctions
+        - Definition
+            - An adjunction between categories $$\mathcal{C}$$ and $$\mathcal{A}$$ is a pair of functors $$L : \mathcal{C} \rightarrow \mathcal{A}$$ and $$R : \mathcal{A} \rightarrow \mathcal{C}$$,
+            - such that $$\forall c \in \mathrm{Ob}\,\mathcal{C}, a \in \mathrm{Ob}\,\mathcal{A}$$, there is an isomorphism
+  $$\mathcal{C}(La,c) \xrightarrow{\alpha_{a,c}} \mathcal{A}(a, Rc)$$
+            - where $$\alpha_{a,c}$$ is __natural in__ $$a$$ and $$c$$
+        - Unpacking the naturality condition
+        - Question: are $$La$$ and $$Rc$$ objects or are they products?
+            - We've been using the word "product" in almost three ways:
+                - The definition I gave on the board, where a product is an object $$X$$ equipped with a pair of arrows $$A \xleftarrow{\pi_1} X \xrightarrow{\pi_2} B$$
+                - An interpretation where we sort of forget the arrows and just think of it as the object in the middle, $$X$$
+                - A binary option which takes two objects and returns their product, in particular mapping $$(A, B) \mapsto X$$
+            - What I mean when I describe a functor as "returning a product" is really the middle version of what "product" means: "An interpretation where we sort of forget the arrows and just think of it as the object in the middle, $$X$$".
+        - Product adjunction
+            - $$\mathcal{C}(c,a)\times\mathcal{C}(c,b) \equiv \left(\mathcal{C} \times \mathcal{C}\right)\left(\left(c,c),\right(a,b)\right) \cong \mathcal{C}\left(c, a\times b \right)$$
+        - Coproduct adjunction
+            - $$\mathcal{C}(a + b, c) \cong \left(\mathcal{C} \times \mathcal{C}\right)\left(\left(a,b),\right(c,c)\right) \equiv \mathcal{C}(a,c) \times \mathcal{C}(b,c)$$
+        - Exponential adjunction
+            - $$\mathcal{C}(a \times b, c) \cong \mathcal{C}(a, c^b)$$
+        - Adjunctions are really cool.
+            - One reason is that if you compose a round-trip of two adjoint functors, you get a monad (or a comonad, if you go the other way around).
+        - ### Unit and counit
+            - Given an adjunction between $$\mathcal{C}$$ and $$\mathcal{A}$$, we can construct $$1 \xrightarrow{\mathrm{id}_{La}} \mathcal{C}(La, La) \rightarrow \mathcal{A}(a, RLa)$$
+            - This means for any $$a \in \mathrm{Ob}\, \mathcal{A}$$, we can obtain a morphism in $$\mathcal{A}$$ from $$a \rightarrow RLa$$.
+            - These morphisms form a natural transformation which we call $$\eta : \mathrm{Id} \Rightarrow RL$$, with components $$\eta_a : a \rightarrow RLa$$
+            - $$\eta$$ is called the **unit**.
+            - We can symmetrically construct a natural transformation $$\epsilon : LR \Rightarrow \mathrm{Id}$$, with components $$\varepsilon_c : LRc \rightarrow c$$ in $$\mathcal{C}$$
+            - $$\varepsilon$$ is called the **counit**.
+            - Examples:
+                - Product
+                    - The counit map of this adjunction ends up with type $$(a\times b, a\times b) \rightarrow (a,b)$$
+                    - This pulls out the projections $$\pi_1 : a\times b \rightarrow a$$, $$\pi_2 : a \times b \rightarrow b$$.
+                    - These had seemed to be discarded in our adjunction picture, but they show up here in the counit.
+                - Coproduct
+                    - The unit map of this adjunction ends up with type $$(a,b) \rightarrow (a+b, a+b)$$
+                    - This pulls out the "coprojections" $$\mathrm{Left} : a \rightarrow a + b$$, $$\mathrm{Right} : b \rightarrow a + b$$
+                - Exponential
+                    - The counit here ends up with type $$(c^b, b) \rightarrow c$$
+                    - This is often known as $$\mathrm{eval}$$.
+                    - Exercise: check by hand that $$\mathrm{eval}$$ is a natural transformation.
